@@ -258,6 +258,7 @@
     <div class="menu2">
       <button class="phu2" id="nutXinNghi" onclick="moNghi()">📅 Xin nghỉ</button>
       <button class="phu2 an" id="nutDuyet" onclick="moDuyet()">✅ Duyệt đơn</button>
+      <button class="phu2 an" id="nutThemNV" onclick="moThemNV()">➕ Thêm nhân viên mới</button>
     </div>
   </section>
 
@@ -299,6 +300,28 @@
     </div>
   </section>
 
+  <!-- THÊM NHÂN VIÊN (quản lý) -->
+  <section id="mhThemNV" class="an">
+    <div class="the">
+      <h2>➕ Thêm nhân viên mới</h2>
+      <p class="phu">Thêm xong, nhân viên mở link chấm công → chọn tên mình → khai báo lần đầu (số điện thoại, email, bài DISC) rồi chấm công bình thường.</p>
+      <label for="tnTen">Họ và tên</label>
+      <input id="tnTen" placeholder="Ví dụ: Nguyễn Văn An" autocomplete="off">
+      <label>Làm ở cơ sở nào?</label>
+      <div class="chip" id="tnNhom">
+        <button data-v="CS1+CS2" onclick="tnChonNhom('CS1+CS2')">Cơ sở 1 + 2</button>
+        <button data-v="CS3" onclick="tnChonNhom('CS3')">Cơ sở 3 — Hải Hậu</button>
+      </div>
+      <label for="tnNgay">Ngày bắt đầu đi làm</label>
+      <input id="tnNgay" type="date" onchange="tnVeNgayBu()">
+      <div id="tnBu" class="an"></div>
+      <div id="loiThemNV" class="loi an"></div>
+      <div id="totThemNV" class="tot an"></div>
+      <button onclick="guiThemNV()" id="nutGuiThemNV">➕ Thêm nhân viên</button>
+      <button class="phu2" onclick="veChinh()">◀ Về màn chính</button>
+    </div>
+  </section>
+
   <!-- DUYỆT ĐƠN (quản lý) -->
   <section id="mhDuyet" class="an">
     <div class="the">
@@ -322,7 +345,7 @@
 var DL = null, TOI = null, TC = null, KHAI = null, CAU = 0, TL = [], LUOT = 'nhat';
 var stream = null, LECH = 0, NGHI = { loai: '', buoi: '', ngay: [], thang: null };
 var KHOA = 'amika_cham_cong_v1';
-var MAN = ['mhTai','mhChon','mhKhai','mhDisc','mhDiscKq','mhChinh','mhKq','mhNghi','mhDuyet'];
+var MAN = ['mhTai','mhChon','mhKhai','mhDisc','mhDiscKq','mhChinh','mhKq','mhNghi','mhDuyet','mhThemNV'];
 
 function $(id) { return document.getElementById(id); }
 function hien(id) { var doi = $(id).classList.contains('an'); MAN.forEach(function (s) { $(s).classList.toggle('an', s !== id); }); if (doi) window.scrollTo(0, 0); }
@@ -615,6 +638,7 @@ function veChinh(nen) {
   } else $('nutXinNghi').classList.remove('an');
   // quản lý
   $('nutDuyet').classList.toggle('an', !TC.quanLy);
+  $('nutThemNV').classList.toggle('an', !TC.quanLy);
   var n = TC.quanLy ? TC.choDuyet.length : 0;
   $('nutDuyet').textContent = '✅ Duyệt đơn' + (n ? ' (' + n + ')' : '');
   $('chuong').classList.toggle('an', !n);
@@ -1092,6 +1116,50 @@ function huy(maDon, laQL, trangThai, nut) {
   goi('huyDon', gop(giayTo(), { maDon: maDon })).then(taiTrangChu).then(function () {
     if (laQL) veDuyet(); else { veLich(); veDonToi(); $('totNghi').textContent = '✅ Đã huỷ.'; $('totNghi').classList.remove('an'); }
   }).catch(function (e) { if (nut) nut.disabled = false; baoLoi(laQL ? 'loiDuyet' : 'loiNghi', e.message); });
+}
+
+/* ---------- THÊM NHÂN VIÊN (quản lý) ---------- */
+var TN = { nhom: 'CS1+CS2' };
+function moThemNV() {
+  if (!TC || !TC.quanLy) return;
+  dungCamera();
+  $('tnTen').value = ''; tnChonNhom('CS1+CS2');
+  var hom = TC.homNayIso || isoVN(bayGio());
+  $('tnNgay').value = hom; $('tnNgay').max = hom;
+  baoLoi('loiThemNV'); $('totThemNV').classList.add('an');
+  tnVeNgayBu();
+  hien('mhThemNV');
+}
+function tnChonNhom(v) { TN.nhom = v; [].forEach.call($('tnNhom').children, function (b) { b.classList.toggle('chon', b.dataset.v === v); }); }
+function congNgay(iso, k) { var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2] + k); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+/** Ngày bắt đầu trước hôm nay → liệt kê các ngày đã qua để tick "đã đi làm" (ghi bù 1 công/ngày). */
+function tnVeNgayBu() {
+  var hom = TC.homNayIso || isoVN(bayGio()), bd = $('tnNgay').value, h = '';
+  if (bd && bd < hom) {
+    var ds = [];
+    for (var n = bd; n < hom && ds.length < 62; n = congNgay(n, 1)) ds.push(n);
+    h = '<div class="hop xanh"><b>Những ngày đã đi làm (chưa có tài khoản nên chưa chấm):</b><br><span class="phu">Ngày được tick sẽ ghi bù <b>1 công</b>, không tính muộn. Bỏ tick ngày nghỉ.</span>' +
+      ds.map(function (x) { return '<label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-top:8px"><input type="checkbox" class="tnBu" value="' + x + '" checked style="width:22px;height:22px;margin:0"> ' + thu(x) + ' ' + dd(x) + '</label>'; }).join('') + '</div>';
+  }
+  $('tnBu').innerHTML = h; $('tnBu').classList.toggle('an', !h);
+}
+function guiThemNV() {
+  var ten = $('tnTen').value.trim();
+  if (ten.length < 3) return baoLoi('loiThemNV', 'Hãy nhập họ và tên nhân viên.');
+  var bu = [].map.call(document.querySelectorAll('.tnBu:checked'), function (x) { return x.value; });
+  var hoi = 'Thêm nhân viên "' + ten + '" (' + (TN.nhom === 'CS3' ? 'Cơ sở 3 — Hải Hậu' : 'Cơ sở 1 + 2') + ')' +
+    (bu.length ? '\nGhi bù ' + bu.length + ' ngày công: ' + bu.map(dd).join(', ') : '') + '?';
+  if (!confirm(hoi)) return;
+  baoLoi('loiThemNV'); $('nutGuiThemNV').disabled = true;
+  goi('taoNhanVien', gop(giayTo(), { ten: ten, nhom: TN.nhom, ngayBatDau: $('tnNgay').value, ngayBu: bu })).then(function (r) {
+    $('totThemNV').innerHTML = '✅ Đã thêm <b>' + esc(r.ten) + '</b> (mã ' + esc(r.ma) + ')' + (r.ngayBu.length ? ', đã ghi bù ' + r.ngayBu.length + ' ngày công (' + r.ngayBu.map(dd).join(', ') + ')' : '') +
+      '.<br>Bảo nhân viên mở link chấm công → chọn tên <b>' + esc(r.ten) + '</b> → khai báo lần đầu → chấm công.';
+    $('totThemNV').classList.remove('an');
+    $('tnTen').value = ''; $('tnNgay').value = TC.homNayIso || isoVN(bayGio()); tnVeNgayBu();
+    goi('moDau').then(function (m) { apDL(m.dl); }).catch(function () {}); // cập nhật danh sách tên
+    capNhatNen();
+  }).catch(function (e) { baoLoi('loiThemNV', e.message); })
+    .then(function () { $('nutGuiThemNV').disabled = false; });
 }
 
 /* ---------- DUYỆT ĐƠN (quản lý) ---------- */
