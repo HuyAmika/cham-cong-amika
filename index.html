@@ -105,6 +105,9 @@
   .ln-ngay.hom > b { color:var(--cam); }
   .ln-ngay div { font-size:15px; line-height:1.6; }
   .ln-ngay small { color:var(--mo); }
+  .sn { display:flex; justify-content:space-between; align-items:center; padding:9px 12px; border-radius:10px; background:#eef3fa; margin-top:8px; font-size:15px; }
+  .sn.hom { background:linear-gradient(90deg,#ffe8f0,#fff4d6); border:2px solid #f48fb1; font-weight:700; }
+  .sn small { color:var(--mo); font-weight:600; white-space:nowrap; margin-left:8px; }
   .nhan { display:inline-block; font-size:12px; font-weight:700; padding:1px 7px; border-radius:8px; color:#fff; }
   .nhan.xl { background:var(--xl); } .nhan.cam { background:var(--cam); } .nhan.xanh { background:var(--xanh2); }
   .cx { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
@@ -187,6 +190,14 @@
   <!-- MÀN CHÍNH -->
   <section id="mhChinh" class="an">
     <a href="#" id="chuong" class="chuong an" onclick="moDuyet();return false;"></a>
+    <!-- BỔ SUNG NGÀY SINH (ai chưa có) -->
+    <div class="the an" id="theBoSungNS" style="border:2px solid #f4b400;background:#fffbea">
+      <h3>🎂 Bổ sung ngày sinh của bạn</h3>
+      <p class="phu" style="margin-top:0">Công ty sẽ hiện sinh nhật của bạn để cả nhà cùng chúc mừng (chỉ hiện ngày/tháng, không hiện năm sinh).</p>
+      <input id="nsNhap" type="date">
+      <div id="loiNS" class="loi an"></div>
+      <button class="vang" id="nutLuuNS" onclick="luuNgaySinh()">Lưu ngày sinh</button>
+    </div>
     <div class="the">
       <h2 id="xinChao">Xin chào</h2>
       <div class="dongho" id="dongHo">--:--:--</div>
@@ -220,6 +231,12 @@
       <button class="trua an" id="nutNghiTrua" onclick="bamNghiTrua()">🍱 Nghỉ trưa</button>
       <button class="cam an" id="nutRaVe" onclick="bamRaVe()">🏠 Ra về</button>
       <div id="loiCham" class="loi an"></div>
+    </div>
+
+    <!-- SINH NHẬT SẮP TỚI (ai cũng thấy) -->
+    <div class="the an" id="theSinhNhat">
+      <h3>🎂 Sinh nhật sắp tới</h3>
+      <div id="snDs"></div>
     </div>
 
     <!-- CẢM XÚC HÔM NAY -->
@@ -353,7 +370,7 @@ function baoLoi(id, msg) { var e = $(id); if (!msg) { e.classList.add('an'); ret
 // Địa chỉ "cửa nhận dữ liệu" của phần mềm trên Google (dùng khi trang mở từ GitHub Pages)
 var API = 'https://script.google.com/macros/s/AKfycbyVwPBkRmGBYc-6PHbvq5x30kYDCNnUyJTRmKk5Tp1ceW_rMWjnqiHSY9G8fgXbvuOrNQ/exec';
 // Các việc làm xong thì máy chủ gửi kèm luôn màn chính mới (đỡ 1 lần hỏi lại ~3 giây)
-var HAM_KEM_TC = ['raVe', 'nghiTrua', 'xinDiMuon', 'guiDonNghi', 'huyDon', 'duyetDon', 'ghiCamXuc'];
+var HAM_KEM_TC = ['raVe', 'nghiTrua', 'xinDiMuon', 'guiDonNghi', 'huyDon', 'duyetDon', 'ghiCamXuc', 'capNhatNgaySinh'];
 var TC_KEM = 0;
 function goi(ten) {
   var args = Array.prototype.slice.call(arguments, 1);
@@ -630,7 +647,7 @@ function veChinh(nen) {
   var canViTri = !TC.quanLy && !!(b || hienTrua || hienVe);
   $('dongViTri').classList.toggle('an', !canViTri);
   if (canViTri) theoDoiViTri(); else dungViTri();
-  veCamXuc(); veTongQuan(); veDoi(); veDoiHomNay(); veLichNghi();
+  veCamXuc(); veTongQuan(); veDoi(); veDoiHomNay(); veLichNghi(); veSinhNhat();
   if (TC.quanLy) { // quản lý chỉ duyệt + theo dõi đội, không chấm công
     ['khungChup', 'khungXinMuon', 'nutRaVe', 'nutNghiTrua', 'dongViTri', 'theCamXuc', 'theTongQuan', 'nutXinNghi'].forEach(function (id) { $(id).classList.add('an'); });
     $('hopHomNay').innerHTML = '';
@@ -740,6 +757,27 @@ document.addEventListener('visibilitychange', function () {
   if (!TC || !TOI || $('mhChinh').classList.contains('an') || Date.now() - LUC_AN < 30000) return;
   capNhatNen();
 });
+
+function veSinhNhat() {
+  var L = TC.sinhNhat;
+  $('theSinhNhat').classList.toggle('an', !(L && L.length));
+  $('theBoSungNS').classList.toggle('an', !TC.thieuNgaySinh);
+  if (!(L && L.length)) return;
+  $('snDs').innerHTML = L.map(function (x) {
+    var khi = x.con === 0 ? '🎉 Hôm nay' : x.con === 1 ? 'Ngày mai' : 'còn ' + x.con + ' ngày';
+    var ten = x.laToi ? (x.con === 0 ? 'Chúc mừng sinh nhật BẠN! 🥳' : esc(x.ten) + ' (bạn)') : esc(x.ten);
+    return '<div class="sn' + (x.con === 0 ? ' hom' : '') + '"><span>🎂 <b>' + ten + '</b> — ' + esc(x.ngay) + '</span><small>' + khi + '</small></div>';
+  }).join('');
+}
+function luuNgaySinh() {
+  var v = $('nsNhap').value;
+  if (!v) return baoLoi('loiNS', 'Hãy chọn ngày sinh của bạn.');
+  baoLoi('loiNS'); $('nutLuuNS').disabled = true;
+  goi('capNhatNgaySinh', gop(giayTo(), { ngaySinh: v })).then(function () {
+    return taiTrangChu().then(function () { veChinh(true); });
+  }).catch(function (e) { baoLoi('loiNS', e.message); })
+    .then(function () { $('nutLuuNS').disabled = false; });
+}
 
 function veDoi() {
   var d = TC.camXucDoi;
