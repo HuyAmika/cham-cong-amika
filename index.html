@@ -116,6 +116,17 @@
   .cx button { margin:0; padding:10px 2px; background:#f5f7fb; color:var(--chu); font-size:12px; font-weight:600; border:2px solid transparent; border-radius:12px; line-height:1.25; }
   .cx button span { display:block; font-size:28px; margin-bottom:4px; }
   .cx button.chon { border-color:var(--xanh2); background:#eaf1fd; color:var(--xanh); }
+  .lp-ngay { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:12px; background:#f5f7fb; margin-top:8px; }
+  .lp-ngay .ten { flex:1; font-size:15px; line-height:1.3; } .lp-ngay .ten small { display:block; color:var(--mo); font-size:12px; font-weight:600; }
+  .lp-ngay.hom { background:#fff4e5; } .lp-ngay.khoa { opacity:.75; }
+  .lp-ngay.doi { box-shadow:inset 0 0 0 2px #f4b400; }
+  .lp-ca { width:auto; flex:0 0 74px; margin:0; padding:11px 4px; font-size:14px; background:#fff; color:var(--mo); border:2px solid #d5dce8; border-radius:10px; }
+  .lp-ca.chon { background:var(--xl); border-color:var(--xl); color:#fff; }
+  .lp-ca:disabled { opacity:1; } .lp-ngay.khoa .lp-ca.chon { background:#7fb98f; border-color:#7fb98f; }
+  #lpTuan button { font-size:13px; line-height:1.3; }
+  .lp-tom { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .lp-tom span { font-size:13px; padding:5px 9px; border-radius:20px; background:#eef3fa; color:var(--mo); font-weight:600; }
+  .lp-tom span.co { background:#e7f6ec; color:var(--xl); }
   .doi-dem { display:flex; justify-content:space-between; text-align:center; margin-bottom:8px; }
   .doi-dem div { flex:1; font-size:12px; color:var(--mo); } .doi-dem b { display:block; font-size:22px; color:var(--chu); }
 </style>
@@ -243,6 +254,20 @@
       <div id="gcThem" class="trong"></div>
     </div>
 
+    <!-- LỊCH LÀM CỦA TÔI (part-time) -->
+    <div class="the an" id="theLichToi">
+      <h3>🗓️ Lịch đi làm của bạn</h3>
+      <div id="ltNhac"></div>
+      <div id="ltDs"></div>
+      <button class="nho" onclick="moLichPT()">✏️ Đăng ký / đổi lịch đi làm</button>
+    </div>
+
+    <!-- LỊCH PART-TIME CỦA ĐỘI (ai cũng thấy) -->
+    <div class="the an" id="theLichPT">
+      <h3>👥 Lịch part-time 7 ngày tới</h3>
+      <div id="lpDoi"></div>
+    </div>
+
     <!-- SINH NHẬT SẮP TỚI (ai cũng thấy) -->
     <div class="the an" id="theSinhNhat">
       <h3>🎂 Sinh nhật sắp tới</h3>
@@ -284,6 +309,7 @@
 
     <div class="menu2">
       <button class="phu2" id="nutXinNghi" onclick="moNghi()">📅 Xin nghỉ</button>
+      <button class="phu2 an" id="nutLichPT" onclick="moLichPT()">🗓️ Đăng ký lịch làm</button>
       <button class="phu2 an" id="nutDuyet" onclick="moDuyet()">✅ Duyệt đơn</button>
       <button class="phu2 an" id="nutThemNV" onclick="moThemNV()">➕ Thêm nhân viên mới</button>
     </div>
@@ -324,6 +350,23 @@
     <div class="the">
       <h3>Đơn của tôi</h3>
       <div id="dsDonToi"></div>
+    </div>
+  </section>
+
+  <!-- ĐĂNG KÝ LỊCH ĐI LÀM (part-time) -->
+  <section id="mhLichPT" class="an">
+    <div class="the">
+      <h2>🗓️ Đăng ký lịch đi làm</h2>
+      <p class="phu">Chạm <b>Sáng</b> / <b>Chiều</b> vào những ngày bạn đi làm được (chọn cả hai = cả ngày), rồi bấm <b>Lưu lịch</b>. Muốn đổi thì chạm lại và lưu lại.<br>
+        🔒 Lịch <b>ngày mai</b> đổi được tới <b id="lpHan">20:00</b> tối nay. Lịch hôm nay đã khoá — cần đổi thì báo quản lý.</p>
+      <div class="chip" id="lpTuan"></div>
+      <div id="lpLuoi"></div>
+      <div id="lpTomTat" class="hop xanh"></div>
+      <button class="phu2 nho" id="nutChepLP" onclick="lpChep()">📋 Chép lịch tuần trước</button>
+      <div id="loiLP" class="loi an"></div>
+      <div id="totLP" class="tot an"></div>
+      <button onclick="lpLuu()" id="nutLuuLP">💾 Lưu lịch tuần này</button>
+      <button class="phu2" onclick="lpVe()">◀ Về màn chính</button>
     </div>
   </section>
 
@@ -382,7 +425,7 @@
 var DL = null, TOI = null, TC = null, KHAI = null, CAU = 0, TL = [], LUOT = 'nhat';
 var stream = null, LECH = 0, NGHI = { loai: '', buoi: '', ngay: [], thang: null };
 var KHOA = 'amika_cham_cong_v1';
-var MAN = ['mhTai','mhChon','mhKhai','mhDisc','mhDiscKq','mhChinh','mhKq','mhNghi','mhDuyet','mhThemNV'];
+var MAN = ['mhTai','mhChon','mhKhai','mhDisc','mhDiscKq','mhChinh','mhKq','mhNghi','mhDuyet','mhThemNV','mhLichPT'];
 
 function $(id) { return document.getElementById(id); }
 function hien(id) { var doi = $(id).classList.contains('an'); MAN.forEach(function (s) { $(s).classList.toggle('an', s !== id); }); if (doi) window.scrollTo(0, 0); }
@@ -390,7 +433,7 @@ function baoLoi(id, msg) { var e = $(id); if (!msg) { e.classList.add('an'); ret
 // Địa chỉ "cửa nhận dữ liệu" của phần mềm trên Google (dùng khi trang mở từ GitHub Pages)
 var API = 'https://script.google.com/macros/s/AKfycbyVwPBkRmGBYc-6PHbvq5x30kYDCNnUyJTRmKk5Tp1ceW_rMWjnqiHSY9G8fgXbvuOrNQ/exec';
 // Các việc làm xong thì máy chủ gửi kèm luôn màn chính mới (đỡ 1 lần hỏi lại ~3 giây)
-var HAM_KEM_TC = ['raVe', 'nghiTrua', 'xinDiMuon', 'guiDonNghi', 'huyDon', 'duyetDon', 'ghiCamXuc', 'capNhatNgaySinh'];
+var HAM_KEM_TC = ['raVe', 'nghiTrua', 'xinDiMuon', 'guiDonNghi', 'huyDon', 'duyetDon', 'ghiCamXuc', 'capNhatNgaySinh', 'dangKyLichPT'];
 var TC_KEM = 0;
 function goi(ten) {
   var args = Array.prototype.slice.call(arguments, 1);
@@ -694,12 +737,13 @@ function veChinh(nen) {
   var canViTri = !TC.quanLy && !!(b || hienTrua || hienVe);
   $('dongViTri').classList.toggle('an', !canViTri);
   if (canViTri) theoDoiViTri(); else dungViTri();
-  veCamXuc(); veTongQuan(); veGioCong(); veDoi(); veDoiHomNay(); veLichNghi(); veSinhNhat();
+  veCamXuc(); veTongQuan(); veGioCong(); veDoi(); veDoiHomNay(); veLichNghi(); veSinhNhat(); veLichToi(); veLichPTDoi();
   if (TC.quanLy) { // quản lý chỉ duyệt + theo dõi đội, không chấm công
     ['khungChup', 'khungXinMuon', 'nutRaVe', 'nutNghiTrua', 'dongViTri', 'theCamXuc', 'theTongQuan', 'nutXinNghi'].forEach(function (id) { $(id).classList.add('an'); });
     $('hopHomNay').innerHTML = '';
     dungCamera(); dungViTri();
-  } else $('nutXinNghi').classList.remove('an');
+  } else $('nutXinNghi').classList.toggle('an', !!TC.partTime); // part-time không cần xin nghỉ: đổi lịch đăng ký là được
+  $('nutLichPT').classList.toggle('an', !TC.partTime);
   // quản lý
   $('nutDuyet').classList.toggle('an', !TC.quanLy);
   $('nutThemNV').classList.toggle('an', !TC.quanLy);
@@ -792,10 +836,13 @@ function veDoiHomNay() {
   else h = '<div class="trong">👆 Chạm vào một ô để xem danh sách cụ thể.</div>';
   if (d.soPartTime) {
     var pt = d.partTime || [];
+    var cv = d.ptChuaVao || [];
     h += '<div class="hop xanh"><b>⏱️ Part-time hôm nay (' + pt.length + '/' + d.soPartTime + ' người vào ca)</b>' +
       (pt.length ? '<ol class="dsTen">' + pt.map(function (x) {
-        return '<li><b>' + esc(x.ten) + '</b> — ' + esc(x.vao) + ' → ' + (x.dangLam ? '<span class="nhan xl">Đang làm</span>' : esc(x.ra) + ' · <b>' + dinhGio(x.phut) + '</b>') + '</li>';
-      }).join('') + '</ol>' : '<div class="trong">Chưa ai vào ca.</div>') + '</div>';
+        return '<li><b>' + esc(x.ten) + '</b> — ' + esc(x.vao) + ' → ' + (x.dangLam ? '<span class="nhan xl">Đang làm</span>' : esc(x.ra) + ' · <b>' + dinhGio(x.phut) + '</b>') +
+          (x.ca ? ' <small>(lịch: ' + esc(TEN_CA[x.ca] || x.ca) + ')</small>' : ' <span class="nhan cam">Ngoài lịch</span>') + '</li>';
+      }).join('') + '</ol>' : '<div class="trong">Chưa ai vào ca.</div>') +
+      (cv.length ? '<div style="margin-top:6px"><b>⏳ Có lịch hôm nay nhưng chưa vào ca:</b><ol class="dsTen">' + cv.map(function (x) { return '<li>' + esc(x.ten) + ' — ' + esc(TEN_CA[x.ca] || x.ca) + '</li>'; }).join('') + '</ol></div>' : '') + '</div>';
   }
   $('dhnDs').innerHTML = h + (d.daCham ? '<div class="trong">🏠 Đã bấm ra về: ' + d.daVe + '/' + d.daCham + '</div>' : '');
 }
@@ -1228,6 +1275,120 @@ function huy(maDon, laQL, trangThai, nut) {
   goi('huyDon', gop(giayTo(), { maDon: maDon })).then(taiTrangChu).then(function () {
     if (laQL) veDuyet(); else { veLich(); veDonToi(); $('totNghi').textContent = '✅ Đã huỷ.'; $('totNghi').classList.remove('an'); }
   }).catch(function (e) { if (nut) nut.disabled = false; baoLoi(laQL ? 'loiDuyet' : 'loiNghi', e.message); });
+}
+
+/* ---------- LỊCH ĐI LÀM PART-TIME ----------
+ * Part-time chạm Sáng / Chiều từng ngày → Lưu lịch (cả tuần 1 lần). Đổi ý: chạm lại rồi lưu lại.
+ * LP.goc = lịch đã lưu trên máy chủ, LP.ban = lịch đang sửa (mỗi tuần 1 bảng { ngày: ca }).
+ */
+var TEN_CA = { 'SÁNG': 'sáng', 'CHIỀU': 'chiều', 'CẢ NGÀY': 'cả ngày' };
+var THU_DU = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+var LP = null;
+function lpThu(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
+function lpTuMay(lc) { return lc.tuan.map(function (t) { var m = {}; t.ngay.forEach(function (n) { m[n.ngay] = n.ca || ''; }); return m; }); }
+function lpKhac(a, b) { return Object.keys(a).some(function (n) { return (a[n] || '') !== (b[n] || ''); }); }
+function lpCoSua() { return LP && LP.ban.some(function (m, i) { return lpKhac(m, LP.goc[i]); }); }
+function caCua(s, c) { return s && c ? 'CẢ NGÀY' : s ? 'SÁNG' : c ? 'CHIỀU' : ''; }
+
+function veLichToi() {
+  var lc = TC.partTime && TC.lichCuaToi;
+  $('theLichToi').classList.toggle('an', !lc);
+  if (!lc) return;
+  var hom = TC.homNayIso, mai = congNgay(hom, 1), w = lpThu(hom), tim = {};
+  lc.tuan.forEach(function (t) { t.ngay.forEach(function (n) { tim[n.ngay] = n.ca; }); });
+  var sau = lc.tuan[1];
+  $('ltNhac').innerHTML = sau && !sau.ngay.some(function (n) { return n.ca; }) && (w >= 4 || w === 0)
+    ? '<div class="hop cam" style="margin-top:0">⚠️ Bạn <b>chưa đăng ký lịch tuần sau</b> (' + dd(sau.tu) + ' – ' + dd(sau.den) + '). Đăng ký sớm để quản lý xếp việc nhé!</div>' : '';
+  function ca(n) { return tim[n] ? 'làm <b>' + TEN_CA[tim[n]] + '</b>' : '<b>nghỉ</b>'; }
+  $('ltDs').innerHTML = '<div class="hop xanh" style="margin-top:0">Hôm nay: ' + ca(hom) + ' · Ngày mai: ' + ca(mai) + '</div>' +
+    lc.tuan.slice(0, 2).map(function (t, i) {
+      return '<div style="margin-top:10px"><b style="font-size:14px;color:var(--xanh)">' + (i ? 'Tuần sau' : 'Tuần này') + ' (' + dd(t.tu) + ' – ' + dd(t.den) + ')</b><div class="lp-tom">' +
+        t.ngay.map(function (n) { return '<span class="' + (n.ca ? 'co' : '') + '">' + thu(n.ngay) + ' · ' + (n.ca ? TEN_CA[n.ca] : 'nghỉ') + '</span>'; }).join('') + '</div></div>';
+    }).join('');
+}
+
+function veLichPTDoi() {
+  var L = TC.lichPT;
+  $('theLichPT').classList.toggle('an', !L);
+  if (!L) return;
+  var hom = TC.homNayIso, mai = congNgay(hom, 1);
+  var h = L.ngay.filter(function (x) { return x.ngay >= hom; }).map(function (x) {
+    var nhan = (x.ngay === hom ? 'Hôm nay' : x.ngay === mai ? 'Ngày mai' : THU_DU[lpThu(x.ngay)]) + ', ' + dd(x.ngay);
+    var nhom = { 'SÁNG': [], 'CẢ NGÀY': [], 'CHIỀU': [] };
+    x.ds.forEach(function (n) { if (nhom[n.ca]) nhom[n.ca].push('<b>' + esc(n.ten) + '</b>' + (n.ma === TC.ma ? ' (bạn)' : '')); });
+    var dong = [['SÁNG', '☀️ Sáng'], ['CẢ NGÀY', '🌞 Cả ngày'], ['CHIỀU', '🌇 Chiều']].filter(function (c) { return nhom[c[0]].length; })
+      .map(function (c) { return '<div>' + c[1] + ': ' + nhom[c[0]].join(', ') + '</div>'; }).join('');
+    return '<div class="ln-ngay' + (x.ngay === mai ? ' hom' : '') + '"><b>' + nhan + ' <small>· ' + x.ds.length + ' người</small></b>' + (dong || '<div class="trong">Chưa ai đăng ký</div>') + '</div>';
+  }).join('');
+  if (L.chuaDangKyTuanSau) h = (L.chuaDangKyTuanSau.length
+    ? '<div class="hop cam" style="margin-top:0">⚠️ Chưa đăng ký lịch tuần sau (' + dd(L.tuanSau.tu) + ' – ' + dd(L.tuanSau.den) + '): <b>' + L.chuaDangKyTuanSau.map(esc).join(', ') + '</b></div>'
+    : '<div class="hop xl" style="margin-top:0">✅ Tất cả part-time đã đăng ký lịch tuần sau.</div>') + h;
+  $('lpDoi').innerHTML = h;
+}
+
+function moLichPT() {
+  if (!TC || !TC.partTime || !TC.lichCuaToi) return;
+  dungCamera();
+  var g = lpTuMay(TC.lichCuaToi), w = lpThu(TC.homNayIso);
+  LP = { k: (w >= 4 || w === 0) && g.length > 1 ? 1 : 0, goc: g, ban: JSON.parse(JSON.stringify(g)) }; // từ Thứ 5 mở sẵn tuần sau
+  baoLoi('loiLP'); $('totLP').classList.add('an');
+  veLP(); hien('mhLichPT');
+}
+function veLP() {
+  var lc = TC.lichCuaToi, k = LP.k, t = lc.tuan[k], hom = TC.homNayIso, ban = LP.ban[k], goc = LP.goc[k];
+  $('lpHan').textContent = lc.han;
+  $('lpTuan').innerHTML = lc.tuan.map(function (x, i) {
+    return '<button class="' + (i === k ? 'chon' : '') + '" onclick="lpChonTuan(' + i + ')">' + (i === 0 ? 'Tuần này' : i === 1 ? 'Tuần sau' : i + ' tuần nữa') +
+      (lpKhac(LP.ban[i], LP.goc[i]) ? ' ✏️' : '') + '<br><small>' + dd(x.tu) + ' – ' + dd(x.den) + '</small></button>';
+  }).join('');
+  $('lpLuoi').innerHTML = t.ngay.map(function (n) {
+    var ca = ban[n.ngay] || '', s = ca === 'SÁNG' || ca === 'CẢ NGÀY', c = ca === 'CHIỀU' || ca === 'CẢ NGÀY', dis = n.khoa ? ' disabled' : '';
+    var cls = (n.ngay === hom ? ' hom' : '') + (n.khoa ? ' khoa' : '') + (ca !== (goc[n.ngay] || '') ? ' doi' : '');
+    return '<div class="lp-ngay' + cls + '"><div class="ten"><b>' + THU_DU[lpThu(n.ngay)] + '</b><small>' + dd(n.ngay) + (n.ngay === hom ? ' · hôm nay' : '') + (n.khoa ? ' · 🔒 đã khoá' : '') + '</small></div>' +
+      '<button class="lp-ca' + (s ? ' chon' : '') + '"' + dis + ' onclick="lpCham(\'' + n.ngay + '\',\'S\')">☀️ Sáng</button>' +
+      '<button class="lp-ca' + (c ? ' chon' : '') + '"' + dis + ' onclick="lpCham(\'' + n.ngay + '\',\'C\')">🌇 Chiều</button></div>';
+  }).join('');
+  var co = t.ngay.filter(function (n) { return ban[n.ngay]; }), buoi = 0;
+  co.forEach(function (n) { buoi += ban[n.ngay] === 'CẢ NGÀY' ? 2 : 1; });
+  var sua = lpKhac(ban, goc);
+  $('lpTomTat').innerHTML = (co.length ? '📋 Tuần này bạn đi làm <b>' + buoi + ' buổi</b>: ' + co.map(function (n) { return thu(n.ngay) + ' ' + TEN_CA[ban[n.ngay]]; }).join(', ')
+    : '📋 Tuần này chưa đăng ký buổi nào.') + (sua ? '<br><b style="color:var(--cam)">✏️ Có thay đổi CHƯA LƯU — bấm "Lưu lịch".</b>' : '');
+  $('nutLuuLP').disabled = !sua;
+  $('nutLuuLP').textContent = sua ? '💾 Lưu lịch tuần này' : '✔ Lịch tuần này đã lưu';
+  $('nutChepLP').classList.toggle('an', !t.ngay.some(function (n) { return !n.khoa; }));
+}
+function lpChonTuan(k) { LP.k = k; baoLoi('loiLP'); $('totLP').classList.add('an'); veLP(); }
+function lpCham(ngay, b) {
+  var ca = LP.ban[LP.k][ngay] || '', s = ca === 'SÁNG' || ca === 'CẢ NGÀY', c = ca === 'CHIỀU' || ca === 'CẢ NGÀY';
+  if (b === 'S') s = !s; else c = !c;
+  LP.ban[LP.k][ngay] = caCua(s, c);
+  baoLoi('loiLP'); $('totLP').classList.add('an'); veLP();
+}
+function lpChep() {
+  var lc = TC.lichCuaToi, k = LP.k;
+  var nguon = k === 0 ? lc.tuanTruoc : lc.tuan[k - 1].ngay.map(function (n) { return LP.ban[k - 1][n.ngay] || ''; });
+  if (!nguon.some(Boolean)) return baoLoi('loiLP', 'Tuần trước bạn chưa có lịch nào để chép.');
+  lc.tuan[k].ngay.forEach(function (n, j) { if (!n.khoa) LP.ban[k][n.ngay] = nguon[j] || ''; });
+  baoLoi('loiLP'); veLP();
+  $('totLP').textContent = '📋 Đã chép lịch tuần trước — xem lại rồi bấm "Lưu lịch".'; $('totLP').classList.remove('an');
+}
+function lpLuu() {
+  var k = LP.k, t = TC.lichCuaToi.tuan[k];
+  $('nutLuuLP').disabled = true; baoLoi('loiLP'); $('totLP').classList.add('an');
+  goi('dangKyLichPT', gop(giayTo(), { tuan: t.tu, lich: LP.ban[k] })).then(function (r) {
+    return taiTrangChu().then(function () {
+      var g = lpTuMay(TC.lichCuaToi), banCu = LP.ban, gocCu = LP.goc;
+      LP.goc = g; // giữ phần đang sửa dở của các tuần khác
+      LP.ban = g.map(function (m, i) { return i !== k && banCu[i] && lpKhac(banCu[i], gocCu[i]) ? banCu[i] : JSON.parse(JSON.stringify(m)); });
+      var msg = r.doi.length ? '✅ Đã lưu lịch (' + r.doi.length + ' ngày thay đổi). Cả đội đã thấy lịch mới của bạn.' : '✅ Đã lưu — lịch không có gì thay đổi.';
+      if (r.khoa.length) msg += '<br>🔒 Không đổi được ' + r.khoa.map(function (n) { return thu(n) + ' ' + dd(n); }).join(', ') + ' vì đã khoá — cần đổi thì báo quản lý.';
+      $('totLP').innerHTML = msg; $('totLP').classList.remove('an');
+    });
+  }).catch(function (e) { baoLoi('loiLP', e.message); }).then(function () { if (LP) veLP(); });
+}
+function lpVe() {
+  if (lpCoSua() && !confirm('Bạn có thay đổi lịch CHƯA LƯU. Bỏ thay đổi và về màn chính?')) return;
+  LP = null; veChinh();
 }
 
 /* ---------- THÊM NHÂN VIÊN (quản lý) ---------- */
