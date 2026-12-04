@@ -666,8 +666,17 @@ function phutHomNay(hn) {
   if (hn.chiChieu) return Math.max(0, (ve === null ? bay : ve) - vao);
   if (trua !== null && chieu === null) return Math.max(0, trua - vao);
   var het = ve === null ? bay : ve;
+  if (ve === null && TC && TC.partTime && TC.mocPT) { var moc = phutGio(mocPTHom(hn.gio, gioVN(bayGio()))); if (moc !== null && het > moc) het = moc; } // part-time: dừng ở mốc hết ca
   if (trua !== null && chieu !== null) return Math.max(0, trua - vao) + Math.max(0, het - chieu);
   return Math.max(0, het - vao);
+}
+/** Mốc hết ca part-time hôm nay (giống máy chủ mocChotPT): 11:30 ca sáng, 17:30 ca chiều / cả ngày. */
+function mocPTHom(vao, ra) {
+  var m = TC.mocPT, chuan = function (x) { return String(x || '').trim().replace(/^(\d):/, '0$1:').slice(0, 5); };
+  if (chuan(vao) >= m.sang) return m.chieu;
+  if (m.ca === 'SÁNG') return m.sang;
+  if (m.ca === 'CHIỀU' || m.ca === 'CẢ NGÀY') return m.chieu;
+  return chuan(ra) < m.batDauChieu ? m.sang : m.chieu;
 }
 function gioNgan(p) { p = Math.round(p || 0); var h = Math.floor(p / 60), m = p % 60; return h + 'g' + (m ? ' ' + ('0' + m).slice(-2) + 'p' : ''); }
 function dinhGio(p) { p = Math.round(p || 0); var h = Math.floor(p / 60), m = p % 60; return h + ' giờ' + (m ? ' ' + m + ' phút' : ''); }
@@ -691,7 +700,7 @@ function capNhatNutCham() {
   var b = buoiChup(), hn = TC.homNay;
   $('nutCham').textContent = TC.partTime ? '📸 Chụp ảnh & vào ca' : b === 'CHIEU' ? '📸 Làm chiều — chụp ảnh chấm công' : '📸 Chụp ảnh & chấm công';
   var g = '';
-  if (TC.partTime) { $('goiYChieu').innerHTML = 'Part-time: tính giờ từ lúc vào ca tới lúc bấm <b>Ra về</b>.'; $('goiYChieu').classList.remove('an'); return; }
+  if (TC.partTime) { $('goiYChieu').innerHTML = 'Part-time: tính giờ từ lúc vào ca tới lúc bấm <b>Ra về</b>, tối đa tới <b>' + esc((TC.mocPT || {}).sang || '11:30') + '</b> (ca sáng) / <b>' + esc((TC.mocPT || {}).chieu || '17:30') + '</b> (ca chiều).'; $('goiYChieu').classList.remove('an'); return; }
   if (b === 'CHIEU' && !hn) g = 'Hôm nay bạn chưa chấm buổi sáng → chấm lúc này tính là <b>chỉ làm buổi chiều</b> (nửa công). Vào sau <b>' + esc(TC.gioMuonChieu || '13:40') + '</b> tính muộn.';
   else if (b === 'CHIEU') g = 'Chấm "Làm chiều" để được tính đủ công cả ngày. Vào sau <b>' + esc(TC.gioMuonChieu || '13:40') + '</b> tính muộn.';
   $('goiYChieu').innerHTML = g; $('goiYChieu').classList.toggle('an', !g);
@@ -1151,6 +1160,7 @@ function bamRaVe() {
   bamGhiGio('raVe', 'nutRaVe', TC.partTime ? 'Kết thúc ca, ra về lúc {g}?' : 'Xác nhận ra về lúc {g}?', '📍 Đang ghi giờ ra về…', function (r) {
     if (TC.homNay) TC.homNay.gioVe = r.gioVe;
     return '<div class="icon">' + (r.partTime ? '🏁' : '🏠') + '</div><h2>' + (r.partTime ? 'Đã kết thúc ca' : 'Đã ghi giờ ra về') + '</h2><p>Lúc <b>' + esc(String(r.gioVe).slice(0, 5)) + '</b>. Cảm ơn bạn, về nhà an toàn nhé!</p>' +
+      (r.mocChot ? '<div class="hop">Bạn bấm ra về lúc <b>' + esc(r.gioBamThat) + '</b>. Ca part-time tính tới <b>' + esc(r.mocChot) + '</b> nên giờ ra được ghi là <b>' + esc(r.mocChot) + '</b>.</div>' : '') +
       (r.phut != null ? '<div class="hop xl">⏱️ Hôm nay bạn làm <b>' + dinhGio(r.phut) + '</b>' + (r.partTime ? ' → <b>' + tien(r.tien) + '</b> (' + tien(r.luongGio) + '/giờ)' : '') + '</div>' : '');
   });
 }
