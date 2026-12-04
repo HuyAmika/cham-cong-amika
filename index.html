@@ -691,7 +691,10 @@ function daQuaGio(moc) { return gioVN(bayGio()).slice(0, 5) >= String(moc || '11
 /** Nút chụp hôm nay dùng cho buổi nào: 'SANG' (vào sáng) | 'CHIEU' (Làm chiều) | '' (không cần chụp) */
 function buoiChup() {
   var hn = TC.homNay;
-  if (TC.partTime) return !hn ? 'SANG' : (hn.gioVe && !hn.gioChieu && !hn.gioTrua ? 'CHIEU' : ''); // đã ra về ca sáng → vào thêm ca chiều
+  if (TC.partTime) { // đã ra về ca SÁNG và còn trước mốc hết ca chiều → vào thêm ca chiều
+    var mp = TC.mocPT || {}, g = function (x) { return String(x || '').trim().replace(/^(\d):/, '0$1:').slice(0, 5); };
+    return !hn ? 'SANG' : (hn.gioVe && !hn.gioChieu && !hn.gioTrua && g(hn.gio) < (mp.sang || '11:30') && !daQuaGio(mp.chieu || '17:30') ? 'CHIEU' : '');
+  }
   if (!hn) return daQuaGio(TC.gioLamChieu) ? 'CHIEU' : 'SANG';
   if (hn.gioTrua && !hn.gioChieu && !hn.chiChieu && !hn.gioVe) return 'CHIEU';
   return '';
