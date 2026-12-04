@@ -672,6 +672,7 @@ function phutHomNay(hn) {
 }
 /** Mốc hết ca part-time hôm nay (giống máy chủ mocChotPT): 11:30 ca sáng, 17:30 ca chiều / cả ngày. */
 function mocPTHom(vao, ra) {
+  if (TC.homNay && TC.homNay.gioChieu) vao = TC.homNay.gioChieu; // đang ở ca chiều
   var m = TC.mocPT, chuan = function (x) { return String(x || '').trim().replace(/^(\d):/, '0$1:').slice(0, 5); };
   if (chuan(vao) >= m.sang) return m.chieu;
   if (m.ca === 'SÁNG') return m.sang;
@@ -690,7 +691,7 @@ function daQuaGio(moc) { return gioVN(bayGio()).slice(0, 5) >= String(moc || '11
 /** Nút chụp hôm nay dùng cho buổi nào: 'SANG' (vào sáng) | 'CHIEU' (Làm chiều) | '' (không cần chụp) */
 function buoiChup() {
   var hn = TC.homNay;
-  if (TC.partTime) return hn ? '' : 'SANG';
+  if (TC.partTime) return !hn ? 'SANG' : (hn.gioVe && !hn.gioChieu && !hn.gioTrua ? 'CHIEU' : ''); // đã ra về ca sáng → vào thêm ca chiều
   if (!hn) return daQuaGio(TC.gioLamChieu) ? 'CHIEU' : 'SANG';
   if (hn.gioTrua && !hn.gioChieu && !hn.chiChieu && !hn.gioVe) return 'CHIEU';
   return '';
@@ -698,7 +699,7 @@ function buoiChup() {
 function capNhatNutCham() {
   if (!TC || TC.quanLy || BAN) return;
   var b = buoiChup(), hn = TC.homNay;
-  $('nutCham').textContent = TC.partTime ? '📸 Chụp ảnh & vào ca' : b === 'CHIEU' ? '📸 Làm chiều — chụp ảnh chấm công' : '📸 Chụp ảnh & chấm công';
+  $('nutCham').textContent = TC.partTime ? (b === 'CHIEU' ? '📸 Chụp ảnh & vào ca chiều' : '📸 Chụp ảnh & vào ca') : b === 'CHIEU' ? '📸 Làm chiều — chụp ảnh chấm công' : '📸 Chụp ảnh & chấm công';
   var g = '';
   if (TC.partTime) { $('goiYChieu').innerHTML = 'Part-time: tính giờ từ lúc vào ca tới lúc bấm <b>Ra về</b>, tối đa tới <b>' + esc((TC.mocPT || {}).sang || '11:30') + '</b> (ca sáng) / <b>' + esc((TC.mocPT || {}).chieu || '17:30') + '</b> (ca chiều).'; $('goiYChieu').classList.remove('an'); return; }
   if (b === 'CHIEU' && !hn) g = 'Hôm nay bạn chưa chấm buổi sáng → chấm lúc này tính là <b>chỉ làm buổi chiều</b> (nửa công). Vào sau <b>' + esc(TC.gioMuonChieu || '13:40') + '</b> tính muộn.';
@@ -723,8 +724,10 @@ function veChinh(nen) {
     if (hn.chiChieu) d.push('✅ Đã chấm công <b>buổi chiều</b> lúc <b>' + gio5(hn.gio) + '</b> tại ' + esc(hn.coSo) + ' — chỉ làm buổi chiều' + (hn.muonChieu ? ' — <b>MUỘN</b>' : ''));
     else if (TC.partTime || hn.ketQua === 'PART-TIME') d.push('✅ Vào ca lúc <b>' + gio5(hn.gio) + '</b> tại ' + esc(hn.coSo));
     else d.push('✅ Đã chấm công vào lúc <b>' + gio5(hn.gio) + '</b> tại ' + esc(hn.coSo) + ' — <b>' + esc(hn.ketQua) + '</b>');
-    if (hn.gioTrua) d.push('🍱 Nghỉ trưa lúc <b>' + gio5(hn.gioTrua) + '</b>' + (!hn.gioChieu && !hn.gioVe ? ' — chiều quay lại nhớ bấm <b>Làm chiều</b>' : ''));
-    if (hn.gioChieu && !hn.chiChieu) d.push('☀️ Vào làm chiều lúc <b>' + gio5(hn.gioChieu) + '</b>' + (hn.muonChieu ? ' — <b>MUỘN</b>' : ''));
+    if (hn.gioTrua && TC.partTime) d.push('🏁 Kết thúc ca sáng lúc <b>' + gio5(hn.gioTrua) + '</b>');
+    else if (hn.gioTrua) d.push('🍱 Nghỉ trưa lúc <b>' + gio5(hn.gioTrua) + '</b>' + (!hn.gioChieu && !hn.gioVe ? ' — chiều quay lại nhớ bấm <b>Làm chiều</b>' : ''));
+    if (hn.gioChieu && !hn.chiChieu && TC.partTime) d.push('⏱️ Vào ca chiều lúc <b>' + gio5(hn.gioChieu) + '</b>');
+    else if (hn.gioChieu && !hn.chiChieu) d.push('☀️ Vào làm chiều lúc <b>' + gio5(hn.gioChieu) + '</b>' + (hn.muonChieu ? ' — <b>MUỘN</b>' : ''));
     if (hn.gioVe) d.push('🏠 Đã bấm ra về lúc <b>' + gio5(hn.gioVe) + '</b>');
     d.push('<span id="gioLamNay"></span>');
     h += '<div class="hop ' + (muon ? 'cam' : 'xl') + '">' + d.join('<br>') + '</div>';
@@ -1094,6 +1097,7 @@ function apKetQua(r) {
   var KQ = { DUNG_GIO: 'ĐÚNG GIỜ', MUON: 'MUỘN', MUON_CO_PHEP: 'MUỘN CÓ PHÉP', VAO_CA: 'PART-TIME' };
   if (KQ[r.trangThai]) TC.homNay = { gio: r.gio, coSo: r.coSo, ketQua: KQ[r.trangThai], gioVe: '', gioTrua: '', gioChieu: '', chiChieu: false };
   else if (r.trangThai === 'CHI_CHIEU') TC.homNay = { gio: r.gio, coSo: r.coSo, ketQua: 'CHỈ CHIỀU', gioVe: '', gioTrua: '', gioChieu: r.gio, chiChieu: true, muonChieu: !!r.muon };
+  else if (r.trangThai === 'VAO_CA_CHIEU' && TC.homNay) { TC.homNay.gioTrua = TC.homNay.gioVe; TC.homNay.gioVe = ''; TC.homNay.gioChieu = r.gio; }
   else if (r.trangThai === 'LAM_CHIEU' && TC.homNay) { TC.homNay.gioChieu = r.gio; TC.homNay.muonChieu = !!r.muon; }
   if (r.trangThai !== 'NGOAI_VUNG') capNhatNen();
 }
@@ -1109,6 +1113,8 @@ function hienKetQua(r) {
   var h = '', cls = 'xl';
   if (r.trangThai === 'VAO_CA') {
     h = '<div class="icon">⏱️</div><h2>Đã vào ca</h2><p>Lúc <b>' + r.gio.slice(0, 5) + '</b> tại <b>' + esc(r.coSo) + '</b><br>Giờ công tính từ bây giờ tới lúc bạn bấm <b>🏁 Kết thúc ca — Ra về</b>. Làm việc vui vẻ!</p>';
+  } else if (r.trangThai === 'VAO_CA_CHIEU') {
+    h = '<div class="icon">⏱️</div><h2>Đã vào ca chiều</h2><p>Lúc <b>' + r.gio.slice(0, 5) + '</b> tại <b>' + esc(r.coSo) + '</b><br>Ca sáng đã tính tới <b>' + esc(r.gioRaSang) + '</b>. Ca chiều tính từ bây giờ tới lúc bạn bấm <b>🏁 Kết thúc ca — Ra về</b>.</p>';
   } else if (r.trangThai === 'DUNG_GIO') {
     h = '<div class="icon">✅</div><h2>Chấm công thành công</h2><p>Lúc <b>' + r.gio.slice(0, 5) + '</b> tại <b>' + esc(r.coSo) + '</b><br>' +
       (r.ghiChu ? esc(r.ghiChu) : 'Đúng giờ. Chúc bạn một ngày làm việc vui vẻ!') + '</p>';
