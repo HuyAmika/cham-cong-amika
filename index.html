@@ -1019,8 +1019,8 @@ function laIphone() { return /iPhone|iPad|iPod/i.test(navigator.userAgent || '')
 function huongDanQuyen() {
   var app = trinhDuyetTrongApp();
   if (app) return 'Bạn đang mở link bên trong ' + app + ' — ứng dụng này thường chặn vị trí. Bấm nút ••• hoặc ⋮ ở góc trên → chọn "Mở bằng trình duyệt" / "Mở trong Safari", rồi chấm công ở đó.';
-  if (laIphone()) return 'Trên iPhone: vào Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị → kéo xuống "Trang web Safari" (dùng Chrome thì chọn "Chrome") → chọn "Khi dùng ứng dụng" và BẬT "Vị trí chính xác". Rồi mở lại link, khi hỏi vị trí bấm "Cho phép".';
-  return 'Trên Android: bật "Vị trí" ở thanh thông báo; vào Cài đặt → Ứng dụng → Chrome → Quyền → Vị trí → "Chỉ cho phép khi dùng ứng dụng" và bật "Dùng vị trí chính xác". Rồi mở lại link và bấm "Cho phép".';
+  if (laIphone()) return 'Trên iPhone: vào Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị → kéo xuống "Trang web Safari" (dùng Chrome thì chọn "Chrome") → chọn "Khi dùng ứng dụng" và BẬT "Vị trí chính xác". Xong quay lại đây bấm nút "Tải lại trang" bên dưới, khi hỏi vị trí bấm "Cho phép".';
+  return 'Trên Android: bật "Vị trí" ở thanh thông báo; vào Cài đặt → Ứng dụng → Chrome → Quyền → Vị trí → "Chỉ cho phép khi dùng ứng dụng" và bật "Dùng vị trí chính xác". Xong quay lại đây bấm nút "Tải lại trang" bên dưới, khi hỏi vị trí bấm "Cho phép".';
 }
 
 function thongDiepLoi(e) {
@@ -1051,6 +1051,8 @@ function theoDoiViTri() {
   veVT();
 }
 function dungViTri() { if (VT.watch !== null) { navigator.geolocation.clearWatch(VT.watch); VT.watch = null; } }
+/** iPhone/Android đã bị chặn vị trí thì chỉ hỏi lại khi tải lại trang. */
+function taiLaiTrang() { location.reload(); }
 function thuLaiViTri() { dungViTri(); VT.loi = null; theoDoiViTri(); }
 
 function veVT() {
@@ -1058,7 +1060,7 @@ function veVT() {
   if (viTriMoi()) {
     e.className = 'hop xl'; e.innerHTML = '📍 Đã có vị trí (sai số khoảng ' + Math.round(VT.tot.coords.accuracy) + ' m) — sẵn sàng chấm công.';
   } else if (VT.loi && (VT.loi.code === 1 || trinhDuyetTrongApp() || VT.loi.code === 2)) {
-    e.className = 'loi'; e.innerHTML = '📍 ' + esc(thongDiepLoi(VT.loi)) + '<button class="phu2 nho" onclick="thuLaiViTri()">🔄 Thử lại vị trí</button>';
+    e.className = 'loi'; e.innerHTML = '📍 ' + esc(thongDiepLoi(VT.loi)) + (VT.loi.code === 1 && !trinhDuyetTrongApp() ? '<button class="nho" onclick="taiLaiTrang()">🔃 Tải lại trang (để điện thoại hỏi lại vị trí)</button>' : '') + '<button class="phu2 nho" onclick="thuLaiViTri()">🔄 Thử lại vị trí</button>';
   } else {
     e.className = 'hop xanh'; e.innerHTML = '📍 Đang tìm vị trí… (lần đầu iPhone có thể mất 10–30 giây, hãy bấm "Cho phép" nếu được hỏi)';
   }
