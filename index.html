@@ -40,6 +40,8 @@
   .tot { background:#e7f6ec; color:var(--xl); padding:10px 12px; border-radius:10px; font-size:14px; margin-top:12px; line-height:1.45; }
   .dongho { font-size:44px; font-weight:800; text-align:center; color:var(--xanh); letter-spacing:1px; }
   .ngay { text-align:center; color:var(--mo); margin-bottom:6px; }
+  .congthang { text-align:center; background:#e8f5e9; color:var(--xl); border-radius:10px; padding:8px 10px; margin:2px 0 10px; font-size:15px; }
+  .congthang b { font-size:22px; }
   .khung { position:relative; background:#000; border-radius:12px; overflow:hidden; aspect-ratio:3/4; }
   .khung video, .khung img { width:100%; height:100%; object-fit:cover; display:block; }
   .khung video { transform:scaleX(-1); }
@@ -213,6 +215,7 @@
     </div>
     <div class="the">
       <h2 id="xinChao">Xin chào</h2>
+      <div id="congThang" class="congthang an"></div>
       <div class="dongho" id="dongHo">--:--:--</div>
       <div class="ngay" id="ngayNay"></div>
       <p class="phu" style="text-align:center;margin:0">Giờ chấm muộn nhất: <b id="gioMuon">07:15</b> · chiều <b id="gioMuonChieu">13:40</b></p>
@@ -772,14 +775,19 @@ function veChinh(nen) {
 var EMO = { 'Đầy năng lượng': '⚡', 'Vui': '😊', 'Bình thường': '😐', 'Ốm': '🤒', 'Chán nản': '😞' };
 function tien(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; }
 
+/** 6.5 → "6,5" (kiểu Việt Nam). */
+function soCong(n) { return String(Math.round(Number(n || 0) * 10) / 10).replace('.', ','); }
+
 function veTongQuan() {
   var t = TC.thongKe;
+  $('congThang').classList.toggle('an', !t || !!TC.quanLy);
   if (!t) { $('theTongQuan').classList.add('an'); return; }
   $('theTongQuan').classList.remove('an');
+  $('congThang').innerHTML = 'Số công tháng này của bạn là <b>' + soCong(t.cong) + '</b>';
   $('tqTieuDe').textContent = '📊 Tháng ' + t.thang + ' của bạn';
   function o(nhan, so, lop) { return '<div class="' + (lop || '') + '"><small>' + nhan + '</small><b>' + so + '</b></div>'; }
   $('tqO').innerHTML =
-    o('📅 Tổng số ngày đi làm', t.cong + ' <i>/ ' + t.ngayQuyDinh + '</i>') +
+    o('📅 Tổng số ngày đi làm', soCong(t.cong) + ' <i>/ ' + t.ngayQuyDinh + '</i>') +
     o('⏰ Số ngày đi muộn', t.muon, t.muon ? 'canh' : 'tot2') +
     o('🙏 Muộn có xin phép', t.muonCoPhep + ' <i>lần</i>') +
     o('💛 Đã góp quỹ', tien(t.tien), t.tien ? 'canh' : '');
