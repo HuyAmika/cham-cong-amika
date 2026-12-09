@@ -246,6 +246,7 @@
       <!-- Ra về -->
       <button class="trua an" id="nutNghiTrua" onclick="bamNghiTrua()">🍱 Nghỉ trưa</button>
       <button class="cam an" id="nutRaVe" onclick="bamRaVe()">🏠 Ra về</button>
+      <div class="phu an" id="nhacRaVe" style="text-align:center;color:var(--do);margin:4px 0 0">⚠️ Về nhớ bấm <b>Ra về</b> — quên chấm ra chỉ tính <b>0,5 công</b>.</div>
       <div id="loiCham" class="loi an"></div>
     </div>
 
@@ -747,6 +748,7 @@ function veChinh(nen) {
     $('khungChup').classList.toggle('an', !b);
     $('nutNghiTrua').classList.toggle('an', !hienTrua);
     $('nutRaVe').classList.toggle('an', !hienVe);
+    $('nhacRaVe').classList.toggle('an', !hienVe || !!TC.partTime || !!TC.quanLy);
     $('nutRaVe').textContent = TC.partTime ? '🏁 Kết thúc ca — Ra về' : '🏠 Ra về';
     capNhatNutCham();
   }
