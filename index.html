@@ -131,6 +131,8 @@
   .lp-tom span.co { background:#e7f6ec; color:var(--xl); }
   .doi-dem { display:flex; justify-content:space-between; text-align:center; margin-bottom:8px; }
   .doi-dem div { flex:1; font-size:12px; color:var(--mo); } .doi-dem b { display:block; font-size:22px; color:var(--chu); }
+/* 16/12/2026: chưa được máy chủ xác nhận còn làm → chỉ hiện phần chấm công, giấu số công + lịch sử lưu trong máy */
+#mhChinh.cho > *:not(#theCham), #mhChinh.cho #congThang { display: none !important; }
 </style>
 </head>
 <body>
@@ -213,7 +215,7 @@
       <div id="loiNS" class="loi an"></div>
       <button class="vang" id="nutLuuNS" onclick="luuNgaySinh()">Lưu ngày sinh</button>
     </div>
-    <div class="the">
+    <div class="the" id="theCham">
       <h2 id="xinChao">Xin chào</h2>
       <div id="congThang" class="congthang an"></div>
       <div class="dongho" id="dongHo">--:--:--</div>
@@ -453,7 +455,7 @@ function goi(ten) {
     .catch(function () { throw new Error('Không kết nối được máy chủ. Kiểm tra mạng (Wi-Fi/4G) rồi thử lại.'); })
     .then(function (r) { return r.json(); })
     .then(function (j) {
-      if (!j.ok) throw new Error(j.loi || 'Có lỗi, thử lại.');
+      if (!j.ok) { if (TOI && LOI_KHOA.test(j.loi || '')) biKhoa(TOI.ma, TOI.sdt); throw new Error(j.loi || 'Có lỗi, thử lại.'); }
       if (j.tc && TOI && j.tc.ma === TOI.ma) { apTC(j.tc); TC_KEM = Date.now(); }
       return j.data;
     });
@@ -474,10 +476,19 @@ function thu(iso) { var p = iso.split('-'); return ['CN','T2','T3','T4','T5','T6
  * lấy dữ liệu mới rồi vẽ lại. Trước đây phải chờ 2 lần hỏi nối tiếp (~8–10 giây).
  */
 var KHOA_TC = 'amika_tc_v1', KHOA_DL = 'amika_dl_v1', BAN = false;
+/* Người đã nghỉ việc (ERP gửi "không còn làm"): xóa sạch dữ liệu lưu trong máy, mở link chỉ thấy 1 dòng báo. Nhận làm lại thì tự mở. */
+var KHOA_KHOA = 'amika_khoa_v1', LOI_KHOA = /Không tìm thấy nhân viên này/;
+function manKhoa() {
+  TOI = null; TC = null; BAN = true; dungCamera(); dungViTri(); $('doiNguoi').classList.add('an');
+  $('mhTai').innerHTML = '<div class="the" style="text-align:center"><h2>🔒 Tài khoản đã ngừng hoạt động</h2></div>'; hien('mhTai');
+}
+function biKhoa(ma, sdt) {
+  luu(null); ghiO(KHOA_TC, null); ghiO(KHOA_DL, null); ghiO(KHOA_KHOA, { ma: ma, sdt: sdt }); manKhoa();
+}
 function docO(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function ghiO(k, v) { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {} }
 function apDL(d) { DL = d; $('gioMuon').textContent = d.gioMuon; dungDanhSach(); ghiO(KHOA_DL, d); }
-function apTC(t) { TC = t; TOI.ten = t.ten; TOI.quanLy = t.quanLy; LECH = t.gioServer - Date.now(); ghiO(KHOA_TC, { ma: TOI.ma, t: t }); }
+function apTC(t) { TC = t; TOI.ten = t.ten; TOI.quanLy = t.quanLy; LECH = t.gioServer - Date.now(); $('mhChinh').classList.remove('cho'); ghiO(KHOA_TC, { ma: TOI.ma, t: t }); }
 function dangCapNhat(bat, chu) {
   var e = $('dongCapNhat'); if (!e) return;
   e.textContent = chu || (bat ? '🔄 Đang cập nhật…' : '');
@@ -506,20 +517,27 @@ function dangXuat(loi) {
   $('doiNguoi').classList.add('an'); hien('mhChon'); if (loi) baoLoi('loiChon', loi);
 }
 function khoiDong() {
+  var kb = docO(KHOA_KHOA);
+  if (kb) {
+    manKhoa();
+    goi('moDau', kb.ma, kb.sdt, '').then(function (r) { if (r.tc) { ghiO(KHOA_KHOA, null); luu({ ma: kb.ma, sdt: kb.sdt, mql: '' }); location.reload(); } }).catch(function () {});
+    return;
+  }
   var s = doc(), dlCu = docO(KHOA_DL), tcCu = docO(KHOA_TC), coDN = !!(s && s.ma && s.sdt);
   if (dlCu) apDL(dlCu);
   if (coDN) {
     TOI = s;
-    if (tcCu && tcCu.ma === s.ma && dlCu) { TC = tcHomNay(tcCu.t); TOI.ten = TC.ten; TOI.quanLy = TC.quanLy; veChinh(); dangCapNhat(true); }
+    if (tcCu && tcCu.ma === s.ma && dlCu) { TC = tcHomNay(tcCu.t); TOI.ten = TC.ten; TOI.quanLy = TC.quanLy; $('mhChinh').classList.add('cho'); veChinh(); dangCapNhat(true); }
   } else if (dlCu) hien('mhChon');
   goi('moDau', coDN ? s.ma : '', coDN ? s.sdt : '', coDN ? (s.mql || '') : '').then(function (r) {
     apDL(r.dl);
     if (!coDN) { if (!$('mhTai').classList.contains('an')) hien('mhChon'); return; }
     if (!TOI || TOI.ma !== s.ma) return; // đã đổi người trong lúc chờ
     if (r.tc) { apTC(r.tc); dangCapNhat(false); veLai(); }
+    else if (LOI_KHOA.test(r.loiTC || '')) biKhoa(s.ma, s.sdt);
     else dangXuat(r.loiTC);
   }).catch(function (e) {
-    if (TC) dangCapNhat(false, '⚠️ Mạng yếu — đang hiện dữ liệu lần trước. ' + e.message);
+    if (TC) dangCapNhat(false, '⚠️ Mạng yếu — chưa tải được số công. ' + e.message);
     else $('mhTai').innerHTML = '<div class="loi">Không tải được: ' + esc(e.message) + '<br>Kiểm tra mạng rồi tải lại trang.</div><button onclick="location.reload()">🔄 Tải lại</button>';
   });
 }
