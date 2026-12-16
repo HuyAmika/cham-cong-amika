@@ -69,7 +69,7 @@
   .diem small { display:block; color:var(--mo); font-weight:500; }
   .quay { width:46px; height:46px; border:4px solid #dbe3ef; border-top-color:var(--xanh2); border-radius:50%; animation:q 1s linear infinite; margin:40px auto 12px; }
   @keyframes q { to { transform:rotate(360deg); } }
-  .menu2 { display:flex; gap:10px; } .menu2 button { margin-top:0; }
+  .menu2 { display:flex; flex-wrap:wrap; gap:10px; } .menu2 button { flex:1 1 45%; } .menu2 button { margin-top:0; }
   .chip { display:flex; gap:8px; } .chip button { margin-top:0; padding:12px 6px; font-size:15px; background:#eef2f8; color:var(--chu); border:2px solid transparent; }
   .chip button.chon { background:#eaf1fd; border-color:var(--xanh2); color:var(--xanh); }
   .lich { margin-top:14px; }
@@ -207,6 +207,11 @@
   <!-- MÀN CHÍNH -->
   <section id="mhChinh" class="an">
     <a href="#" id="chuong" class="chuong an" onclick="moDuyet();return false;"></a>
+    <!-- NHẮC NGÀY QUÊN RA VỀ -->
+    <div class="the an" id="theNhacQuen" style="border:2px solid #f4b400;background:#fffbea">
+      <div id="nhacQuen"></div>
+      <button class="vang nho" onclick="moQuen()">🆘 Báo quên chấm công</button>
+    </div>
     <!-- BỔ SUNG NGÀY SINH (ai chưa có) -->
     <div class="the an" id="theBoSungNS" style="border:2px solid #f4b400;background:#fffbea">
       <h3>🎂 Bổ sung ngày sinh của bạn</h3>
@@ -248,7 +253,7 @@
       <!-- Ra về -->
       <button class="trua an" id="nutNghiTrua" onclick="bamNghiTrua()">🍱 Nghỉ trưa</button>
       <button class="cam an" id="nutRaVe" onclick="bamRaVe()">🏠 Ra về</button>
-      <div class="phu an" id="nhacRaVe" style="text-align:center;color:var(--do);margin:4px 0 0">⚠️ Nhớ bấm <b>Ra về</b> ngay <b>tại xưởng</b> (về nhà mới bấm sẽ không được) — quên chấm ra chỉ tính <b>0,5 công</b>.</div>
+      <div class="phu an" id="nhacRaVe" style="text-align:center;color:var(--do);margin:4px 0 0">⚠️ Nhớ bấm <b>Ra về</b> ngay <b>tại xưởng</b> (về nhà mới bấm sẽ không được) — quên chấm ra chỉ tính <b>0,5 công</b>. Lỡ về rồi thì bấm <a href="#" onclick="moQuen();return false;">Báo quên chấm công</a>.</div>
       <div id="loiCham" class="loi an"></div>
     </div>
 
@@ -315,6 +320,7 @@
 
     <div class="menu2">
       <button class="phu2" id="nutXinNghi" onclick="moNghi()">📅 Xin nghỉ</button>
+      <button class="phu2" id="nutQuen" onclick="moQuen()">🆘 Báo quên chấm công</button>
       <button class="phu2 an" id="nutLichPT" onclick="moLichPT()">🗓️ Đăng ký lịch làm</button>
       <button class="phu2 an" id="nutDuyet" onclick="moDuyet()">✅ Duyệt đơn</button>
       <button class="phu2 an" id="nutThemNV" onclick="moThemNV()">➕ Thêm nhân viên mới</button>
@@ -408,10 +414,42 @@
     </div>
   </section>
 
+  <!-- BÁO QUÊN CHẤM CÔNG -->
+  <section id="mhQuen" class="an">
+    <div class="the">
+      <h2>🆘 Báo quên chấm công</h2>
+      <p class="phu">Chọn ngày quên, khai đúng giờ thật. Quản lý duyệt xong công tự lên đủ. Báo được trong <b id="qSoNgay">7</b> ngày gần nhất.</p>
+      <div id="qForm">
+        <label for="qNgay">Ngày quên</label>
+        <select id="qNgay" onchange="veQuenNgay()"></select>
+        <div id="qDaGhi" class="hop xanh"></div>
+        <div id="qO_vao"><label for="q_vao">Giờ vào làm thật</label><input id="q_vao" type="time"></div>
+        <div id="qO_chieu"><label for="q_chieu">Giờ vào làm chiều thật</label><input id="q_chieu" type="time"></div>
+        <div id="qO_ra"><label for="q_ra">Giờ ra về thật</label><input id="q_ra" type="time"></div>
+        <label for="qLyDo">Lý do quên</label>
+        <textarea id="qLyDo" placeholder="Ví dụ: tối về vội quên bấm Ra về"></textarea>
+      </div>
+      <div id="qHet" class="trong an">Những ngày gần đây bạn đã chấm đủ, không có gì cần báo. 👍</div>
+      <div id="loiQuen" class="loi an"></div>
+      <div id="totQuen" class="tot an"></div>
+      <button onclick="guiQuen()" id="nutGuiQuen">📨 Gửi quản lý duyệt</button>
+      <button class="phu2" onclick="veChinh()">◀ Về màn chính</button>
+    </div>
+    <div class="the">
+      <h3>Báo cáo của bạn</h3>
+      <div id="dsQuenToi"></div>
+    </div>
+  </section>
+
   <!-- DUYỆT ĐƠN (quản lý) -->
   <section id="mhDuyet" class="an">
     <div class="the">
-      <h2>Đơn chờ duyệt</h2>
+      <h2>Báo quên chấm công</h2>
+      <div id="dsQuenCho"></div>
+      <div id="loiDuyetQuen" class="loi an"></div>
+    </div>
+    <div class="the">
+      <h2>Đơn xin nghỉ chờ duyệt</h2>
       <div id="dsChoDuyet"></div>
       <div id="loiDuyet" class="loi an"></div>
     </div>
@@ -421,6 +459,7 @@
     </div>
     <div class="the">
       <h3>Đã xử lý gần đây</h3>
+      <div id="dsQuenXong"></div>
       <div id="dsDaXuLy"></div>
       <button class="phu2" onclick="veChinh()">◀ Về màn chính</button>
     </div>
@@ -431,7 +470,7 @@
 var DL = null, TOI = null, TC = null, KHAI = null, CAU = 0, TL = [], LUOT = 'nhat';
 var stream = null, LECH = 0, NGHI = { loai: '', buoi: '', ngay: [], thang: null };
 var KHOA = 'amika_cham_cong_v1';
-var MAN = ['mhTai','mhChon','mhKhai','mhDisc','mhDiscKq','mhChinh','mhKq','mhNghi','mhDuyet','mhThemNV','mhLichPT'];
+var MAN = ['mhTai','mhChon','mhKhai','mhDisc','mhDiscKq','mhChinh','mhKq','mhNghi','mhDuyet','mhThemNV','mhLichPT','mhQuen'];
 
 function $(id) { return document.getElementById(id); }
 function hien(id) { var doi = $(id).classList.contains('an'); MAN.forEach(function (s) { $(s).classList.toggle('an', s !== id); }); if (doi) window.scrollTo(0, 0); }
@@ -439,7 +478,7 @@ function baoLoi(id, msg) { var e = $(id); if (!msg) { e.classList.add('an'); ret
 // Địa chỉ "cửa nhận dữ liệu" của phần mềm trên Google (dùng khi trang mở từ GitHub Pages)
 var API = 'https://script.google.com/macros/s/AKfycbyVwPBkRmGBYc-6PHbvq5x30kYDCNnUyJTRmKk5Tp1ceW_rMWjnqiHSY9G8fgXbvuOrNQ/exec';
 // Các việc làm xong thì máy chủ gửi kèm luôn màn chính mới (đỡ 1 lần hỏi lại ~3 giây)
-var HAM_KEM_TC = ['raVe', 'nghiTrua', 'xinDiMuon', 'guiDonNghi', 'huyDon', 'duyetDon', 'ghiCamXuc', 'capNhatNgaySinh', 'dangKyLichPT'];
+var HAM_KEM_TC = ['raVe', 'nghiTrua', 'xinDiMuon', 'guiDonNghi', 'huyDon', 'duyetDon', 'ghiCamXuc', 'capNhatNgaySinh', 'dangKyLichPT', 'guiBaoQuen', 'huyBaoQuen', 'duyetBaoQuen'];
 var TC_KEM = 0;
 function goi(ten) {
   var args = Array.prototype.slice.call(arguments, 1);
@@ -777,7 +816,7 @@ function veChinh(nen) {
   if (canViTri) theoDoiViTri(); else dungViTri();
   veCamXuc(); veTongQuan(); veGioCong(); veDoi(); veDoiHomNay(); veLichNghi(); veSinhNhat(); veLichToi(); veLichPTDoi();
   if (TC.quanLy) { // quản lý chỉ duyệt + theo dõi đội, không chấm công
-    ['khungChup', 'khungXinMuon', 'nutRaVe', 'nutNghiTrua', 'dongViTri', 'theCamXuc', 'theTongQuan', 'nutXinNghi'].forEach(function (id) { $(id).classList.add('an'); });
+    ['khungChup', 'khungXinMuon', 'nutRaVe', 'nutNghiTrua', 'dongViTri', 'theCamXuc', 'theTongQuan', 'nutXinNghi', 'nhacRaVe'].forEach(function (id) { $(id).classList.add('an'); });
     $('hopHomNay').innerHTML = '';
     dungCamera(); dungViTri();
   } else $('nutXinNghi').classList.toggle('an', !!TC.partTime); // part-time không cần xin nghỉ: đổi lịch đăng ký là được
@@ -785,10 +824,11 @@ function veChinh(nen) {
   // quản lý
   $('nutDuyet').classList.toggle('an', !TC.quanLy);
   $('nutThemNV').classList.toggle('an', !TC.quanLy);
-  var n = TC.quanLy ? TC.choDuyet.length : 0;
+  veNhacQuen();
+  var nNghi = TC.quanLy ? (TC.choDuyet || []).length : 0, nQuen = TC.quanLy ? (TC.quenCho || []).length : 0, n = nNghi + nQuen;
   $('nutDuyet').textContent = '✅ Duyệt đơn' + (n ? ' (' + n + ')' : '');
   $('chuong').classList.toggle('an', !n);
-  $('chuong').textContent = '🔔 Có ' + n + ' đơn xin nghỉ đang chờ anh duyệt — bấm để xem';
+  $('chuong').textContent = '🔔 Có ' + [nQuen ? nQuen + ' báo quên chấm công' : '', nNghi ? nNghi + ' đơn xin nghỉ' : ''].filter(String).join(' và ') + ' đang chờ anh duyệt — bấm để xem';
 }
 
 /* ---------- BẢNG TỔNG QUAN + CẢM XÚC ---------- */
@@ -1492,6 +1532,91 @@ function guiThemNV() {
     .then(function () { $('nutGuiThemNV').disabled = false; });
 }
 
+/* ---------- BÁO QUÊN CHẤM CÔNG (16/12/2026) ---------- */
+var TEN_QUEN = { 'QUÊN CẢ NGÀY': 'không có lượt chấm nào', 'QUÊN CHẤM SÁNG': 'chỉ có buổi chiều', 'QUÊN LÀM CHIỀU': 'chỉ có buổi sáng', 'QUÊN RA VỀ': 'quên bấm Ra về' };
+function dsQuen() { return (TC.baoQuen && TC.baoQuen.ngay) || []; }
+function veNhacQuen() {
+  $('nutQuen').classList.toggle('an', !!TC.quanLy || !TC.baoQuen);
+  var L = TC.quanLy ? [] : dsQuen().filter(function (x) { return x.nhac; });
+  $('theNhacQuen').classList.toggle('an', !L.length);
+  $('nhacQuen').innerHTML = L.length ? '⚠️ Bạn quên bấm <b>Ra về</b>: ' + L.map(function (x) { return '<b>' + thu(x.ngay) + ' ' + dd(x.ngay) + '</b>'; }).join(', ') +
+    (TC.partTime ? ' — chưa được tính giờ.' : ' — đang chỉ tính 0,5 công.') + ' Báo để quản lý duyệt bù.' : '';
+}
+function moQuen() {
+  if (!TC || TC.quanLy || !TC.baoQuen) return;
+  dungCamera();
+  baoLoi('loiQuen'); $('totQuen').classList.add('an'); $('qLyDo').value = '';
+  veQuen(); hien('mhQuen');
+}
+function veQuen() {
+  var L = dsQuen();
+  $('qSoNgay').textContent = TC.baoQuen.soNgay;
+  $('qNgay').innerHTML = L.map(function (x) { return '<option value="' + x.ngay + '">' + thu(x.ngay) + ' ' + dd(x.ngay) + (x.ngay === TC.homNayIso ? ' (hôm nay)' : '') + ' — ' + (TEN_QUEN[x.loai] || '') + '</option>'; }).join('');
+  var uu = L.filter(function (x) { return x.loai === 'QUÊN RA VỀ'; })[0];
+  if (uu) $('qNgay').value = uu.ngay;
+  ['qForm', 'nutGuiQuen'].forEach(function (id) { $(id).classList.toggle('an', !L.length); });
+  $('qHet').classList.toggle('an', !!L.length);
+  veQuenNgay();
+  var ds = TC.baoQuen.cuaToi || [];
+  $('dsQuenToi').innerHTML = ds.length ? ds.map(function (b) {
+    return '<div class="don">' + moTaQuen(b, false) + (b.trangThai === 'CHỜ DUYỆT' ? '<button class="phu2 nho" onclick="rutQuen(\'' + b.maBao + '\',this)">Rút lại báo cáo này</button>' : '') + '</div>';
+  }).join('') : '<div class="trong">Chưa có báo cáo nào.</div>';
+}
+function veQuenNgay() {
+  var x = dsQuen().filter(function (y) { return y.ngay === $('qNgay').value; })[0];
+  ['vao', 'chieu', 'ra'].forEach(function (k) { $('qO_' + k).classList.toggle('an', !x || x.can.indexOf(k) < 0); $('q_' + k).value = ''; });
+  $('qDaGhi').innerHTML = !x ? '' : x.loai === 'QUÊN CẢ NGÀY' ? 'Máy chưa ghi lượt chấm nào ngày này. Nếu hôm đó bạn nghỉ thì không cần báo.' : 'Máy đã ghi: ' + dongGio(x);
+}
+function dongGio(x) {
+  return [x.vao && 'vào <b>' + esc(x.vao) + '</b>', x.trua && 'nghỉ trưa <b>' + esc(x.trua) + '</b>', x.chieu && x.chieu !== x.vao && 'vào chiều <b>' + esc(x.chieu) + '</b>', (x.ra || x.ve) && 'ra về <b>' + esc(x.ra || x.ve) + '</b>'].filter(Boolean).join(' · ');
+}
+function guiQuen() {
+  baoLoi('loiQuen'); $('totQuen').classList.add('an');
+  var x = dsQuen().filter(function (y) { return y.ngay === $('qNgay').value; })[0];
+  if (!x) return baoLoi('loiQuen', 'Hãy chọn ngày quên.');
+  for (var i = 0; i < x.can.length; i++) if (!$('q_' + x.can[i]).value) return baoLoi('loiQuen', 'Hãy nhập đủ giờ.');
+  var ly = $('qLyDo').value.trim();
+  if (ly.length < 3) return baoLoi('loiQuen', 'Hãy ghi lý do quên chấm công.');
+  $('nutGuiQuen').disabled = true;
+  goi('guiBaoQuen', gop(giayTo(), { ngay: x.ngay, vao: $('q_vao').value, chieu: $('q_chieu').value, ra: $('q_ra').value, lyDo: ly })).then(taiTrangChu).then(function () {
+    $('qLyDo').value = ''; veQuen();
+    $('totQuen').textContent = '✅ Đã gửi. Quản lý duyệt xong công sẽ tự lên.'; $('totQuen').classList.remove('an');
+  }).catch(function (e) { baoLoi('loiQuen', e.message); }).then(function () { $('nutGuiQuen').disabled = false; });
+}
+function rutQuen(maBao, nut) {
+  if (!confirm('Rút lại báo cáo này?')) return;
+  nut.disabled = true; baoLoi('loiQuen'); $('totQuen').classList.add('an');
+  goi('huyBaoQuen', gop(giayTo(), { maBao: maBao })).then(taiTrangChu).then(veQuen).catch(function (e) { nut.disabled = false; baoLoi('loiQuen', e.message); });
+}
+function moTaQuen(b, coTen) {
+  return '<div class="dau"><div>' + (coTen ? '<b>' + esc(b.ten) + '</b><br>' : '') + '<b>' + thu(b.ngay) + ' ' + dd(b.ngay) + '</b> · ' + esc(String(b.loai).toLowerCase()) + '</div>' +
+    '<span class="nhan-tt ' + (LOP_TT[b.trangThai] || '') + '">' + esc(b.trangThai) + '</span></div>' +
+    '<div>Khai: ' + dongGio(b) + '</div><div class="mo">Lý do: ' + esc(b.lyDo) + '</div>' +
+    '<div class="mo">Gửi lúc ' + esc(b.thoiDiem) + (b.ketQua ? ' · ' + esc(b.ketQua) : '') + '</div>';
+}
+function veDuyetQuen() {
+  baoLoi('loiDuyetQuen');
+  var L = TC.quenCho || [];
+  $('dsQuenCho').innerHTML = L.length ? L.map(function (b) {
+    var g = b.daGhi, sau = b.daDu ? 'Ngày này đã đủ giờ, duyệt sẽ không đổi gì.' : b.loi ? '⚠️ ' + esc(b.loi) :
+      b.congSau != null ? 'Duyệt: <b>' + soCong(b.congTruoc) + ' → ' + soCong(b.congSau) + ' công</b>' + (b.muonMoi ? ' · tính <b>đi muộn</b>, có góp quỹ' : '') :
+      b.phutSau != null ? 'Duyệt: tính <b>' + dinhGio(b.phutSau) + '</b>' : '';
+    return '<div class="don">' + moTaQuen(b, true) +
+      '<div class="mo">' + (g ? '📍 Máy đã ghi tại ' + esc(g.coSo) + ': ' + dongGio(g) : '⚠️ Cả ngày không có lượt chấm nào') + '</div>' +
+      (b.lanThang > 1 ? '<div style="color:var(--cam)">Lần thứ <b>' + b.lanThang + '</b> báo quên trong tháng</div>' : '') +
+      '<div class="hop xanh">' + sau + '</div>' +
+      '<div class="hang"><button class="nho" style="background:var(--xl)" onclick="xuLyQuen(\'' + b.maBao + '\',\'DUYET\',this)">✔ Duyệt</button>' +
+      '<button class="nho do" onclick="xuLyQuen(\'' + b.maBao + '\',\'TU_CHOI\',this)">✖ Từ chối</button></div></div>';
+  }).join('') : '<div class="trong">Không có báo cáo nào đang chờ. 👍</div>';
+  $('dsQuenXong').innerHTML = (TC.quenXong || []).map(function (b) { return '<div class="don">' + moTaQuen(b, true) + '</div>'; }).join('');
+}
+function xuLyQuen(maBao, kq, nut) {
+  if (kq === 'TU_CHOI' && !confirm('Từ chối báo cáo này? Công ngày đó giữ nguyên.')) return;
+  var nuts = [].slice.call(nut.parentNode.children); nuts.forEach(function (x) { x.disabled = true; });
+  goi('duyetBaoQuen', gop(giayTo(), { maBao: maBao, ketQua: kq })).then(taiTrangChu).then(veDuyet)
+    .catch(function (e) { nuts.forEach(function (x) { x.disabled = false; }); baoLoi('loiDuyetQuen', e.message); });
+}
+
 /* ---------- DUYỆT ĐƠN (quản lý) ---------- */
 function moDuyet() {
   if (!TC || !TC.quanLy) return;
@@ -1500,7 +1625,7 @@ function moDuyet() {
   hien('mhDuyet');
 }
 function veDuyet() {
-  baoLoi('loiDuyet');
+  baoLoi('loiDuyet'); veDuyetQuen();
   $('dsChoDuyet').innerHTML = TC.choDuyet.length ? TC.choDuyet.map(function (d) {
     return '<div class="don" id="don_' + d.maDon + '">' + moTaDon(d, true) +
       '<div class="hang"><button class="nho" style="background:var(--xl)" onclick="xuLy(\'' + d.maDon + '\',\'DUYET\',this)">✔ Duyệt</button>' +
@@ -1509,7 +1634,7 @@ function veDuyet() {
   $('dsXinMuon').innerHTML = TC.xinMuonHomNay.length ? TC.xinMuonHomNay.map(function (x) {
     return '<div class="don"><b>' + esc(x.ten) + '</b> <span class="mo">· lần ' + esc(x.lan) + ' trong tháng · lúc ' + esc(String(x.thoiDiem).slice(11, 16)) + '</span><div class="mo">' + esc(x.lyDo) + '</div></div>';
   }).join('') : '<div class="trong">Hôm nay chưa ai xin phép đi muộn.</div>';
-  $('dsDaXuLy').innerHTML = TC.daXuLy.length ? TC.daXuLy.map(function (d) { return '<div class="don">' + moTaDon(d, true) + (d.trangThai === 'ĐÃ DUYỆT' ? nutHuy(d, true) : '') + '</div>'; }).join('') : '<div class="trong">Chưa có.</div>';
+  $('dsDaXuLy').innerHTML = TC.daXuLy.length ? TC.daXuLy.map(function (d) { return '<div class="don">' + moTaDon(d, true) + (d.trangThai === 'ĐÃ DUYỆT' ? nutHuy(d, true) : '') + '</div>'; }).join('') : ((TC.quenXong || []).length ? '' : '<div class="trong">Chưa có.</div>');
 }
 function xuLy(maDon, kq, nut) {
   if (kq === 'TU_CHOI' && !confirm('Từ chối đơn này?')) return;
