@@ -276,7 +276,9 @@
     <!-- LỊCH PART-TIME CỦA ĐỘI (ai cũng thấy) -->
     <div class="the an" id="theLichPT">
       <h3>👥 Lịch part-time 7 ngày tới</h3>
-      <div id="lpDoi"></div>
+      <div id="lpTom" style="font-size:15px;line-height:1.6"></div>
+      <button class="phu2 nho" id="nutLichDoi" aria-expanded="false" aria-controls="lpDoi" onclick="moGonLichDoi()">▼ Xem lịch</button>
+      <div id="lpDoi" class="an" style="margin-top:10px"></div>
     </div>
 
     <!-- SINH NHẬT SẮP TỚI (ai cũng thấy) -->
@@ -1396,6 +1398,12 @@ function veLichToi() {
     }).join('');
 }
 
+/** Lịch đội mặc định thu gọn (chỉ hiện dòng tóm tắt), bấm nút mới sổ ra. */
+function moGonLichDoi() {
+  var dong = $('lpDoi').classList.toggle('an');
+  $('nutLichDoi').textContent = dong ? '▼ Xem lịch' : '▲ Thu gọn';
+  $('nutLichDoi').setAttribute('aria-expanded', String(!dong));
+}
 function veLichPTDoi() {
   var L = TC.lichPT;
   $('theLichPT').classList.toggle('an', !L);
@@ -1413,6 +1421,10 @@ function veLichPTDoi() {
     ? '<div class="hop cam" style="margin-top:0">⚠️ Chưa đăng ký lịch tuần sau (' + dd(L.tuanSau.tu) + ' – ' + dd(L.tuanSau.den) + '): <b>' + L.chuaDangKyTuanSau.map(esc).join(', ') + '</b></div>'
     : '<div class="hop xl" style="margin-top:0">✅ Tất cả part-time đã đăng ký lịch tuần sau.</div>') + h;
   $('lpDoi').innerHTML = h;
+  function soNguoi(iso) { var x = L.ngay.filter(function (n) { return n.ngay === iso; })[0]; return x ? x.ds.length : 0; }
+  var thieu = L.chuaDangKyTuanSau ? L.chuaDangKyTuanSau.length : 0;
+  $('lpTom').innerHTML = 'Hôm nay <b>' + soNguoi(hom) + ' người</b> · Ngày mai <b>' + soNguoi(mai) + ' người</b>' +
+    (thieu ? '<div style="color:var(--do)">⚠️ <b>' + thieu + ' người</b> chưa đăng ký lịch tuần sau</div>' : '');
 }
 
 function moLichPT() {
