@@ -109,6 +109,24 @@
   .ln-ngay small { color:var(--mo); }
   .sn { display:flex; justify-content:space-between; align-items:center; padding:9px 12px; border-radius:10px; background:#eef3fa; margin-top:8px; font-size:15px; }
   .sn.hom { background:linear-gradient(90deg,#ffe8f0,#fff4d6); border:2px solid #f48fb1; font-weight:700; }
+  /* Sinh nhật hôm nay */
+  .snb { text-align:center; background:linear-gradient(180deg,#fff0f6,#fff8e1); border:2px solid #f48fb1; }
+  .snb h2 { color:#c2185b; font-size:25px; line-height:1.3; margin:4px 0; overflow-wrap:anywhere; }
+  .snb svg.banh { width:100%; max-width:340px; display:block; margin:0 auto; }
+  .snb .lua { transform-box:fill-box; transform-origin:50% 100%; animation:lua .7s ease-in-out infinite alternate; }
+  @keyframes lua { from { transform:scale(1,1) rotate(-3deg); } to { transform:scale(.86,1.14) rotate(3deg); } }
+  .snb .loichuc { font-size:17px; line-height:1.6; margin:10px 0 0; color:#5b2340; font-weight:600; }
+  .snb .bieu { font-size:46px; line-height:1.2; }
+  .snq { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:12px; }
+  .snq button { margin:0; padding:8px 0; background:#fff; color:var(--chu); font-size:13px; border:2px solid #f3d1de; }
+  .snq button span { display:block; font-size:34px; line-height:1.25; }
+  .snq button.chon { border-color:#c2185b; background:#ffe0ec; color:#c2185b; }
+  .snb textarea { margin-top:10px; min-height:84px; }
+  .snb button.gui { background:#c2185b; }
+  .snb a.xuong { display:inline-block; padding:10px; margin-top:4px; font-size:15px; font-weight:700; color:var(--xanh2); }
+  .snl { text-align:left; background:#fff; border-radius:12px; padding:10px 12px; margin-top:8px; font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
+  .snl span { font-size:24px; }
+  @media (prefers-reduced-motion:reduce) { .snb .lua { animation:none; } }
   .gc-ngay { display:flex; justify-content:space-between; padding:7px 10px; border-radius:8px; background:#eef3fa; margin-top:6px; font-size:14px; }
   .gc-ngay.quen { background:#fdecea; }
   .sn small { color:var(--mo); font-weight:600; white-space:nowrap; margin-left:8px; }
@@ -207,6 +225,8 @@
   <!-- MÀN CHÍNH -->
   <section id="mhChinh" class="an">
     <a href="#" id="chuong" class="chuong an" onclick="moDuyet();return false;"></a>
+    <!-- SINH NHẬT HÔM NAY: bánh của mình / gửi quà cho đồng nghiệp -->
+    <div id="khuSN"></div>
     <!-- NHẮC NGÀY QUÊN RA VỀ -->
     <div class="the an" id="theNhacQuen" style="border:2px solid #f4b400;background:#fffbea">
       <div id="nhacQuen"></div>
@@ -480,7 +500,7 @@ function baoLoi(id, msg) { var e = $(id); if (!msg) { e.classList.add('an'); ret
 // Địa chỉ "cửa nhận dữ liệu" của phần mềm trên Google (dùng khi trang mở từ GitHub Pages)
 var API = 'https://script.google.com/macros/s/AKfycbyVwPBkRmGBYc-6PHbvq5x30kYDCNnUyJTRmKk5Tp1ceW_rMWjnqiHSY9G8fgXbvuOrNQ/exec';
 // Các việc làm xong thì máy chủ gửi kèm luôn màn chính mới (đỡ 1 lần hỏi lại ~3 giây)
-var HAM_KEM_TC = ['raVe', 'nghiTrua', 'xinDiMuon', 'guiDonNghi', 'huyDon', 'duyetDon', 'ghiCamXuc', 'capNhatNgaySinh', 'dangKyLichPT', 'guiBaoQuen', 'huyBaoQuen', 'duyetBaoQuen'];
+var HAM_KEM_TC = ['raVe', 'nghiTrua', 'xinDiMuon', 'guiDonNghi', 'huyDon', 'duyetDon', 'ghiCamXuc', 'capNhatNgaySinh', 'dangKyLichPT', 'guiBaoQuen', 'huyBaoQuen', 'duyetBaoQuen', 'guiChucSN'];
 var TC_KEM = 0;
 function goi(ten) {
   var args = Array.prototype.slice.call(arguments, 1);
@@ -540,7 +560,7 @@ function tcHomNay(t) {
   var hom = isoVN(new Date());
   if (t.homNayIso === hom) return t;
   var x = JSON.parse(JSON.stringify(t));
-  x.homNayIso = hom; x.homNay = null; x.camXucHomNay = ''; x.doiHomNay = null; x.camXucDoi = null; x.xinMuonHomNay = [];
+  x.homNayIso = hom; x.homNay = null; x.camXucHomNay = ''; x.sinhNhatHom = null; x.doiHomNay = null; x.camXucDoi = null; x.xinMuonHomNay = [];
   x.xinMuon = gop(x.xinMuon || {}, { daXinHomNay: '' });
   var L = (x.lichNghiDoi || []).filter(function (d) { return d.ngay === hom; })[0];
   var toi = L && L.ds.filter(function (n) { return n.ma === x.ma; })[0];
@@ -816,7 +836,7 @@ function veChinh(nen) {
   var canViTri = !TC.quanLy && !!(b || hienTrua || hienVe);
   $('dongViTri').classList.toggle('an', !canViTri);
   if (canViTri) theoDoiViTri(); else dungViTri();
-  veCamXuc(); veTongQuan(); veGioCong(); veDoi(); veDoiHomNay(); veLichNghi(); veSinhNhat(); veLichToi(); veLichPTDoi();
+  veCamXuc(); veTongQuan(); veGioCong(); veDoi(); veDoiHomNay(); veLichNghi(); veSinhNhat(); veSNHomNay(); veLichToi(); veLichPTDoi();
   if (TC.quanLy) { // quản lý chỉ duyệt + theo dõi đội, không chấm công
     ['khungChup', 'khungXinMuon', 'nutRaVe', 'nutNghiTrua', 'dongViTri', 'theCamXuc', 'theTongQuan', 'nutXinNghi', 'nhacRaVe'].forEach(function (id) { $(id).classList.add('an'); });
     $('hopHomNay').innerHTML = '';
@@ -972,6 +992,91 @@ function veSinhNhat() {
     return '<div class="sn' + (x.con === 0 ? ' hom' : '') + '"><span>🎂 <b>' + ten + '</b> — ' + esc(x.ngay) + '</span><small>' + khi + '</small></div>';
   }).join('');
 }
+/* ---------- SINH NHẬT HÔM NAY ---------- */
+var QUA_SN = [['Hoa', '💐', 'luôn tươi vui, rạng rỡ'], ['Quả', '🍎', 'gặt hái nhiều quả ngọt'], ['Tiền', '💰', 'tiền vào như nước'],
+  ['Xe', '🚗', 'vững tay lái trên mọi chặng đường'], ['Cô gái', '💃', 'luôn được yêu thương']];
+var LOI_CTY = 'Cảm ơn bạn đã là một phần quan trọng trong hành trình trở nên vĩ đại cùng AMIKA, chúc bạn có một sinh nhật thật vui vẻ và ý nghĩa, hợp lực với nhau chúng ta sẽ viết nên nhiều câu chuyện kỳ diệu trong cuộc sống tươi đẹp này!';
+var SN = {}, SN_DAU = ''; // SN[mã người nhận] = đang soạn {qua, loi, tuViet, sua}
+function emoQua(ds) { return ds.map(function (q) { return (QUA_SN.filter(function (x) { return x[0] === q; })[0] || ['', ''])[1]; }).join(' '); }
+function loiGoiY(ten, qua) {
+  var y = QUA_SN.filter(function (x) { return qua.indexOf(x[0]) >= 0; }).map(function (x) { return x[2]; });
+  return 'Chúc mừng sinh nhật ' + ten.trim().split(/\s+/).pop() + '! Chúc bạn ' + (y.length ? y.join(', ') : 'luôn vui khoẻ, may mắn') + '!';
+}
+function soanSN(x) {
+  if (!SN[x.ma]) SN[x.ma] = x.daGui ? { qua: x.daGui.qua.slice(), loi: x.daGui.loi, tuViet: true } : { qua: [], loi: loiGoiY(x.ten, []), tuViet: false };
+  return SN[x.ma];
+}
+/** Bánh sinh nhật to, tên nằm trên thân bánh (tên dài thì chữ tự nhỏ lại cho vừa). */
+function banhSN(ten) {
+  var co = Math.min(34, Math.floor(400 / Math.max(ten.length, 1))), nen = '', mau = ['#42a5f5', '#ffca28', '#66bb6a', '#ab47bc', '#ff7043'];
+  for (var i = 0; i < 5; i++) {
+    var x = 108 + i * 31;
+    nen += '<rect x="' + x + '" y="62" width="10" height="42" rx="3" fill="' + mau[i] + '"/><path class="lua" style="animation-delay:-' + i * .17 + 's" d="M' + (x + 5) + ' 34 q11 15 0 25 q-11 -10 0 -25z" fill="#ff9800"/>';
+  }
+  var kem = function (x0, x1, y, mauKem) { // viền kem chảy
+    var n = Math.round((x1 - x0) / 28), b = (x1 - x0) / n, d = 'M' + x0 + ' ' + y;
+    for (var k = 0; k < n; k++) d += ' q' + b / 2 + ' ' + (k % 2 ? 26 : 40) + ' ' + b + ' 0';
+    return '<path d="' + d + 'z" fill="' + mauKem + '"/>';
+  };
+  return '<svg class="banh" viewBox="0 0 340 270" role="img" aria-label="Bánh sinh nhật của ' + esc(ten) + '">' +
+    '<ellipse cx="170" cy="250" rx="162" ry="15" fill="#d7dce6"/>' + nen +
+    '<rect x="82" y="102" width="176" height="62" rx="14" fill="#f8bbd0"/><rect x="82" y="100" width="176" height="16" rx="8" fill="#fff"/>' + kem(86, 254, 112, '#fff') +
+    '<rect x="22" y="160" width="296" height="90" rx="18" fill="#ec407a"/><rect x="22" y="158" width="296" height="18" rx="9" fill="#fff"/>' + kem(28, 312, 172, '#fff') +
+    '<text x="170" y="' + (221 + co * .35) + '" text-anchor="middle" font-size="' + co + '" font-weight="800" fill="#fff" stroke="#ad1457" stroke-width="4" paint-order="stroke" stroke-linejoin="round">' + esc(ten) + '</text></svg>';
+}
+function veSNHomNay(ep) {
+  var s = TC.sinhNhatHom, khu = $('khuSN');
+  var dau = JSON.stringify([s || null, TC.ma, !!TC.homNay]);
+  // dữ liệu không đổi, hoặc đang gõ lời chúc → không vẽ lại (giữ bàn phím + chữ đang gõ)
+  if (!ep && (dau === SN_DAU || (s && document.activeElement && document.activeElement.tagName === 'TEXTAREA' && khu.contains(document.activeElement)))) return;
+  SN_DAU = dau;
+  if (!s) { khu.innerHTML = ''; return; }
+  var cuaToi = s.homNay.filter(function (x) { return x.laToi; })[0], h = '';
+  var xuong = !TC.quanLy && !TC.homNay ? '<a href="#" class="xuong" onclick="$(\'theCham\').scrollIntoView({behavior:\'smooth\'});return false;">📸 Xuống chấm công ▼</a>' : '';
+  var nhan = s.nhan.map(function (c) { return '<div class="snl"><span>' + emoQua(c.qua) + '</span><br><b>' + esc(c.ten) + '</b>: ' + esc(c.loi) + '</div>'; }).join('');
+  if (cuaToi) h += '<div class="the snb">' + banhSN(cuaToi.ten) + '<h2>🎉 Chúc mừng sinh nhật ' + esc(cuaToi.ten) + '! 🎉</h2><p class="loichuc">' + LOI_CTY + '</p>' + xuong +
+    (nhan ? '<h3 style="margin:14px 0 0;color:#c2185b">🎁 ' + s.nhan.length + ' lời chúc gửi tới bạn</h3>' + nhan : '<div class="trong">Quà và lời chúc của mọi người sẽ hiện ở đây.</div>') + '</div>';
+  else if (nhan) h += '<div class="the snb"><h3 style="margin:0;color:#c2185b">🎁 Lời chúc sinh nhật của bạn</h3>' + nhan + '</div>';
+  s.homNay.filter(function (x) { return !x.laToi; }).forEach(function (x) {
+    var m = esc(x.ma), o = soanSN(x);
+    if (x.daGui && !o.sua) {
+      h += '<div class="the snb"><h3 style="margin:0;color:#c2185b">🎂 Hôm nay sinh nhật ' + esc(x.ten) + '</h3><div class="snl"><span>' + emoQua(x.daGui.qua) + '</span><br><b>Bạn đã gửi:</b> ' + esc(x.daGui.loi) + '</div>' +
+        '<div class="trong">' + x.soChuc + ' người đã gửi lời chúc · <a href="#" onclick="suaSN(\'' + m + '\');return false;">Sửa</a></div></div>';
+      return;
+    }
+    h += '<div class="the snb"><div class="bieu">🎉🎂🎉</div><h2>Hôm nay là sinh nhật<br>' + esc(x.ten) + '!</h2>' + xuong +
+      '<p class="phu" style="margin:4px 0 0">Chọn quà gửi tặng' + (x.soChuc ? ' · ' + x.soChuc + ' người đã gửi' : '') + '</p>' +
+      '<div class="snq">' + QUA_SN.map(function (q) { var c = o.qua.indexOf(q[0]) >= 0; return '<button id="snq-' + m + '-' + QUA_SN.indexOf(q) + '" class="' + (c ? 'chon' : '') + '" aria-pressed="' + c + '" onclick="chonQuaSN(\'' + m + '\',' + QUA_SN.indexOf(q) + ')"><span>' + q[1] + '</span>' + q[0] + '</button>'; }).join('') + '</div>' +
+      '<textarea id="snLoi-' + m + '" maxlength="300" aria-label="Lời chúc" oninput="SN[\'' + m + '\'].loi=this.value;SN[\'' + m + '\'].tuViet=true">' + esc(o.loi) + '</textarea>' +
+      '<button class="gui" id="snGui-' + m + '" onclick="guiSN(\'' + m + '\')">🎁 Gửi quà và lời chúc</button><div id="snBao-' + m + '" class="loi an"></div></div>';
+  });
+  khu.innerHTML = h;
+}
+function nguoiSN(ma) { return TC.sinhNhatHom.homNay.filter(function (x) { return x.ma === ma; })[0]; }
+function suaSN(ma) { SN[ma].sua = true; veSNHomNay(true); }
+function chonQuaSN(ma, i) {
+  var o = SN[ma], q = QUA_SN[i][0], k = o.qua.indexOf(q), b = $('snq-' + ma + '-' + i);
+  if (k >= 0) o.qua.splice(k, 1); else o.qua.push(q);
+  b.classList.toggle('chon', k < 0); b.setAttribute('aria-pressed', k < 0);
+  if (!o.tuViet) { o.loi = loiGoiY(nguoiSN(ma).ten, o.qua); $('snLoi-' + ma).value = o.loi; }
+  baoLoi('snBao-' + ma);
+}
+function guiSN(ma) {
+  var o = SN[ma], nut = $('snGui-' + ma);
+  if (!o.qua.length) return baoLoi('snBao-' + ma, 'Hãy chọn ít nhất một món quà.');
+  if (!o.loi.trim()) return baoLoi('snBao-' + ma, 'Hãy viết một lời chúc.');
+  baoLoi('snBao-' + ma); nut.disabled = true; nut.textContent = 'Đang gửi…';
+  goi('guiChucSN', gop(giayTo(), { maNhan: ma, qua: o.qua, loi: o.loi })).then(function (r) {
+    // gửi xong là báo được ngay, không phụ thuộc lần tải lại màn chính
+    var x = TC.sinhNhatHom && nguoiSN(ma);
+    if (x) { if (!x.daGui) x.soChuc++; x.daGui = { qua: r.qua, loi: r.loi }; }
+    delete SN[ma]; veSNHomNay(true);
+  }).catch(function (e) {
+    var n = $('snGui-' + ma); if (!n) return alert(e.message);
+    n.disabled = false; n.textContent = '🎁 Gửi quà và lời chúc'; baoLoi('snBao-' + ma, e.message);
+  });
+}
+
 function luuNgaySinh() {
   var v = $('nsNhap').value;
   if (!v) return baoLoi('loiNS', 'Hãy chọn ngày sinh của bạn.');
