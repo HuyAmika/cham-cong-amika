@@ -1036,7 +1036,7 @@ function veSNHomNay(ep) {
   var nhan = s.nhan.map(function (c) { return '<div class="snl"><span>' + emoQua(c.qua) + '</span><br><b>' + esc(c.ten) + '</b>: ' + esc(c.loi) + '</div>'; }).join('');
   if (cuaToi) h += '<div class="the snb">' + banhSN(cuaToi.ten) + '<h2>🎉 Chúc mừng sinh nhật ' + esc(cuaToi.ten) + '! 🎉</h2><p class="loichuc">' + LOI_CTY + '</p>' + xuong +
     (nhan ? '<h3 style="margin:14px 0 0;color:#c2185b">🎁 ' + s.nhan.length + ' lời chúc gửi tới bạn</h3>' + nhan : '<div class="trong">Quà và lời chúc của mọi người sẽ hiện ở đây.</div>') + '</div>';
-  else if (nhan) h += '<div class="the snb"><h3 style="margin:0;color:#c2185b">🎁 Lời chúc sinh nhật của bạn</h3>' + nhan + '</div>';
+  // 21/12/2026 anh Huy: chỉ chúc mừng đúng ngày sinh nhật — hết ngày thì không hiện lời chúc nữa (trước đây hiện thêm 3 ngày).
   s.homNay.filter(function (x) { return !x.laToi; }).forEach(function (x) {
     var m = esc(x.ma), o = soanSN(x);
     if (x.daGui && !o.sua) {
