@@ -199,6 +199,8 @@
       <div id="khungNhom" class="an">
         <label>Bạn làm ở cơ sở nào?</label>
         <select id="kNhom"><option value="CS1+CS2">Cơ sở 1 / Cơ sở 2</option><option value="CS3">Cơ sở 3 (Hải Hậu)</option></select>
+        <label>Bạn làm chính thức hay part-time?</label>
+        <select id="kLoai"><option value="">— Chọn —</option><option value="CHÍNH THỨC">Chính thức (theo ngày công)</option><option value="PART-TIME">Part-time (theo giờ, theo ca)</option></select>
       </div>
       <label>Ngày sinh</label><input id="kNgaySinh" type="date">
       <label>Số điện thoại</label><input id="kSdt" type="tel" inputmode="numeric" placeholder="09xx xxx xxx">
@@ -728,7 +730,8 @@ function batDauKhaiBao() {
 
 function sangDisc() {
   var f = { ten: $('kTen').value.trim(), ngaySinh: $('kNgaySinh').value, sdt: $('kSdt').value.trim(), email: $('kEmail').value.trim(),
-    chieuCao: $('kCao').value, canNang: $('kNang').value, soThich: $('kSoThich').value.trim(), nhom: $('kNhom').value };
+    chieuCao: $('kCao').value, canNang: $('kNang').value, soThich: $('kSoThich').value.trim(), nhom: $('kNhom').value, loai: KHAI.ma ? '' : $('kLoai').value };
+  if (!KHAI.ma && !f.loai) return baoLoi('loiKhai', 'Bạn chưa chọn: Loại công việc (chính thức hay part-time).');
   var thieu = [['ten','Họ và tên'],['ngaySinh','Ngày sinh'],['sdt','Số điện thoại'],['email','Email'],['chieuCao','Chiều cao'],['canNang','Cân nặng'],['soThich','Sở thích']]
     .filter(function (x) { return !f[x[0]]; }).map(function (x) { return x[1]; });
   if (thieu.length) return baoLoi('loiKhai', 'Bạn chưa điền: ' + thieu.join(', '));
